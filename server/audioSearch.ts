@@ -60,6 +60,20 @@ function parseExamples(value: unknown): RawExample[] {
   });
 }
 
+/** Node's fetch reports every network failure as a bare "fetch failed"; name the host and the reason instead. */
+function unreachable(url: string, e: unknown): T3kError {
+  const cause = (e as { cause?: { code?: string; message?: string } }).cause;
+  return new T3kError(`Couldn't reach ${new URL(url).hostname}: ${cause?.code ?? cause?.message ?? (e as Error).message}`, 502);
+}
+
+async function reach(url: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch (e) {
+    throw unreachable(url, e);
+  }
+}
+
 /** Checks that a recording is what POST /embeddings accepts and returns its length in seconds. */
 function checkSearchWav(wav: unknown): number {
   if (!Buffer.isBuffer(wav) || wav.length < 44 || wav.toString('ascii', 0, 4) !== 'RIFF' || wav.toString('ascii', 8, 12) !== 'WAVE') {
@@ -117,7 +131,7 @@ export class AudioSearch {
     const ext = path.extname(new URL(example.audio).pathname).toLowerCase();
     const file = path.join(this.cacheDir, `${key}${['.mp3', '.wav', '.ogg', '.m4a'].includes(ext) ? ext : '.mp3'}`);
     if (fs.existsSync(file)) return file;
-    const response = await fetch(example.audio);
+    const response = await reach(example.audio);
     if (!response.ok) throw new T3kError(`The riff's audio isn't available (HTTP ${response.status}).`, 502);
     fs.mkdirSync(this.cacheDir, { recursive: true });
     fs.writeFileSync(`${file}.part`, Buffer.from(await response.arrayBuffer()));
@@ -130,7 +144,7 @@ export class AudioSearch {
     const seconds = checkSearchWav(wav);
     const data = wav as Buffer;
     const upload = await this.postJson<Upload>('uploads', { kind: 'audio', filename: 'search.wav', size_bytes: data.length });
-    const put = await fetch(upload.url, { method: upload.method ?? 'PUT', headers: upload.headers, body: new Uint8Array(data) });
+    const put = await reach(upload.url, { method: upload.method ?? 'PUT', headers: upload.headers, body: new Uint8Array(data) });
     if (!put.ok) throw new T3kError(`Uploading the recording to TONE3000 failed (HTTP ${put.status}).`, 502);
     try {
       const { embedding } = await this.postJson<{ embedding: number[] }>('embeddings', { audio: { upload_id: upload.upload_id } });
@@ -163,7 +177,7 @@ export class AudioSearch {
     if (this.examples && Date.now() - this.examples.at < EXAMPLES_TTL_MS) return this.examples.list;
     const file = path.join(this.cacheDir, 'examples.json');
     try {
-      const response = await fetch(`${this.config.t3kBaseUrl}${EXAMPLES_PATH}`);
+      const response = await reach(`${this.config.t3kBaseUrl}${EXAMPLES_PATH}`);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const list = parseExamples(((await response.json()) as { examples?: unknown }).examples);
       fs.mkdirSync(this.cacheDir, { recursive: true });
@@ -177,11 +191,16 @@ export class AudioSearch {
   }
 
   private async postJson<T>(apiPath: string, body: unknown): Promise<T> {
-    const response = await this.client.request(apiPath, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
+    let response: Response;
+    try {
+      response = await this.client.request(apiPath, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+    } catch (e) {
+      throw e instanceof T3kError ? e : unreachable(this.config.t3kBaseUrl, e);
+    }
     const result = (await response.json().catch(() => undefined)) as { error?: string; message?: string } | undefined;
     if (!response.ok) {
       throw new T3kError(result?.message ?? result?.error ?? `TONE3000 request failed: HTTP ${response.status}`, response.status, result);
