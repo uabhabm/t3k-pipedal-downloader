@@ -1,3 +1,4 @@
+import dns from 'node:dns';
 import fs from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
@@ -12,6 +13,10 @@ import { Downloader } from './downloader.js';
 import { PiPedalPreview } from './pipedal.js';
 import { startPipedalProxy } from './pipedalProxy.js';
 import { NotSignedInError, T3kClient, T3kError } from './t3kClient.js';
+
+// Many home networks have no working IPv6 route, and Node then times out connecting to hosts that also
+// publish IPv6 addresses, such as the Cloudflare R2 storage search-by-sound uploads go to.
+dns.setDefaultResultOrder('ipv4first');
 
 const config = loadConfig();
 const client = new T3kClient(config);
