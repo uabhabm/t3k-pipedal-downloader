@@ -1,0 +1,412 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ApiError, api, type ListKind } from './api.ts';
+import { AudioSearch } from './components/AudioSearch.tsx';
+import { JobsPanel } from './components/JobsPanel.tsx';
+import { LiveRigButton, LiveRigPanel } from './components/LiveRig.tsx';
+import { SignIn } from './components/SignIn.tsx';
+import { ToneCard } from './components/ToneCard.tsx';
+import { ToneDetail } from './components/ToneDetail.tsx';
+import { openTone3000Popup, type PopupResult } from './popup.ts';
+import {
+  FORMAT_LABELS,
+  GEAR_LABELS,
+  displayName,
+  type Architecture,
+  type Format,
+  type Job,
+  type LibraryEntry,
+  type Status,
+  type Tone,
+} from './types.ts';
+
+type Tab = ListKind | 'sound' | 'installed';
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'trending', label: 'Trending' },
+  { id: 'latest', label: 'Latest' },
+  { id: 'favorited', label: 'Favorites' },
+  { id: 'downloaded', label: 'Downloaded' },
+  { id: 'created', label: 'Created' },
+  { id: 'search', label: 'Search' },
+  { id: 'sound', label: 'Search by sound' },
+  { id: 'installed', label: 'On PiPedal' },
+];
+
+const GEARS = ['', 'amp', 'amp-cab', 'pedal', 'outboard', 'cab', 'space', 'experimental'];
+const SORTS = [
+  { id: '', label: 'Best match / trending' },
+  { id: 'newest', label: 'Newest' },
+  { id: 'downloads-all-time', label: 'Most downloaded' },
+  { id: 'trending', label: 'Trending' },
+];
+
+function toneIdFromHash(): number | null {
+  const match = /^#\/tone\/(\d+)/.exec(window.location.hash);
+  return match ? Number(match[1]) : null;
+}
+
+function usePersistentState<T extends string>(key: string, initial: T): [T, (value: T) => void] {
+  const [value, setValue] = useState<T>(() => (localStorage.getItem(key) as T | null) ?? initial);
+  const set = useCallback(
+    (next: T) => {
+      localStorage.setItem(key, next);
+      setValue(next);
+    },
+    [key],
+  );
+  return [value, set];
+}
+
+export function App() {
+  const [status, setStatus] = useState<Status | null>(null);
+  const [statusError, setStatusError] = useState<string | null>(null);
+  const [tab, setTab] = usePersistentState<Tab>('t3k.tab', 'trending');
+  const [format, setFormat] = usePersistentState<Format>('t3k.format', 'nam');
+  const [architecture, setArchitecture] = usePersistentState<Architecture>('t3k.architecture', '2');
+  const [gear, setGear] = useState('');
+  const [searchText, setSearchText] = useState('');
+  const [query, setQuery] = useState('');
+  const [sort, setSort] = useState('');
+
+  const [tones, setTones] = useState<Tone[]>([]);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [listError, setListError] = useState<string | null>(null);
+
+  const [library, setLibrary] = useState<LibraryEntry[]>([]);
+  const [jobs, setJobs] = useState<Job[]>([]);
+  const [openToneId, setOpenToneId] = useState<number | null>(toneIdFromHash());
+  const [rigOpen, setRigOpen] = useState(false);
+  const requestId = useRef(0);
+
+  const refreshStatus = useCallback(async () => {
+    try {
+      setStatus(await api.status());
+      setStatusError(null);
+    } catch (e) {
+      setStatusError((e as Error).message);
+    }
+  }, []);
+
+  const refreshLibrary = useCallback(() => {
+    api.library().then(setLibrary).catch(() => undefined);
+  }, []);
+
+  const refreshJobs = useCallback(() => {
+    api.jobs().then(setJobs).catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    void refreshStatus();
+  }, [refreshStatus]);
+
+  // An installed app's sign-in window can open as a separate browser tab without window.opener,
+  // so the callback page also broadcasts its result, and sign-in done elsewhere shows up on return.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void refreshStatus();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    const channel = 'BroadcastChannel' in window ? new BroadcastChannel('t3k_callback') : null;
+    if (channel) {
+      channel.onmessage = (event: MessageEvent<PopupResult>) => {
+        if (!event.data?.ok) return;
+        void refreshStatus();
+        if (event.data.toneId) window.location.hash = `#/tone/${event.data.toneId}`;
+      };
+    }
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      channel?.close();
+    };
+  }, [refreshStatus]);
+
+  useEffect(() => {
+    const onHash = () => setOpenToneId(toneIdFromHash());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  const signedIn = status?.signedIn ?? false;
+
+  useEffect(() => {
+    if (!signedIn) return;
+    refreshLibrary();
+    refreshJobs();
+  }, [signedIn, refreshLibrary, refreshJobs]);
+
+  const activeJobs = jobs.some((j) => j.status === 'queued' || j.status === 'running');
+  const wasActive = useRef(false);
+  useEffect(() => {
+    if (!signedIn) return;
+    const timer = setInterval(refreshJobs, activeJobs ? 1000 : 10000);
+    if (wasActive.current && !activeJobs) refreshLibrary();
+    wasActive.current = activeJobs;
+    return () => clearInterval(timer);
+  }, [signedIn, activeJobs, refreshJobs, refreshLibrary]);
+
+  const loadPage = useCallback(
+    async (pageNumber: number) => {
+      if (tab === 'installed' || tab === 'sound') return;
+      if (tab === 'search' && !query && !gear && !sort) {
+        setTones([]);
+        setTotalPages(1);
+        return;
+      }
+      const id = ++requestId.current;
+      setLoading(true);
+      setListError(null);
+      try {
+        const result = await api.listTones(tab, { page: pageNumber, format, architecture, gear, query, sort });
+        if (id !== requestId.current) return;
+        setTones((prev) => (pageNumber === 1 ? result.data : [...prev, ...result.data]));
+        setPage(pageNumber);
+        setTotalPages(result.total_pages);
+      } catch (e) {
+        if (id !== requestId.current) return;
+        if (e instanceof ApiError && e.status === 401) void refreshStatus();
+        setListError((e as Error).message);
+      } finally {
+        if (id === requestId.current) setLoading(false);
+      }
+    },
+    [tab, format, architecture, gear, query, sort, refreshStatus],
+  );
+
+  useEffect(() => {
+    if (!signedIn) return;
+    setTones([]);
+    void loadPage(1);
+  }, [signedIn, loadPage]);
+
+  const installedByTone = useMemo(() => new Map(library.map((e) => [e.toneId, e])), [library]);
+
+  const openTone = (toneId: number) => {
+    window.location.hash = `#/tone/${toneId}`;
+  };
+  const closeTone = () => {
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+    setOpenToneId(null);
+  };
+
+  const browseTone3000 = async () => {
+    try {
+      const result = await openTone3000Popup({ selectTone: true, format, architecture });
+      if (result.ok) {
+        await refreshStatus();
+        if (result.toneId) openTone(result.toneId);
+      } else if (result.error) {
+        setListError(result.error);
+      }
+    } catch (e) {
+      setListError((e as Error).message);
+    }
+  };
+
+  const logout = async () => {
+    await api.logout();
+    await refreshStatus();
+  };
+
+  if (statusError) {
+    return <div className="center alert">Cannot reach the downloader server: {statusError}</div>;
+  }
+  if (!status) {
+    return <div className="center loading">Loading…</div>;
+  }
+  if (!status.signedIn) {
+    return (
+      <SignIn
+        configured={status.configured}
+        onSignedIn={(toneId) => {
+          void refreshStatus();
+          if (toneId) openTone(toneId);
+        }}
+      />
+    );
+  }
+
+  const installedList = library.filter((e) => e.format === format);
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <div className="brand-lockup small">
+          <span className="wordmark">TONE3000</span>
+          <span className="brand-x">×</span>
+          <span className="pipedal-mark">PiPedal</span>
+        </div>
+        <button className="btn primary t3k-browse" onClick={browseTone3000} title="Browse the full TONE3000 catalog">
+          <span className="t3k-mark">T3K</span> Browse TONE3000
+        </button>
+        <div className="spacer" />
+        <LiveRigButton onClick={() => setRigOpen(true)} />
+        <div className="user">
+          {status.user?.avatar_url ? (
+            <img className="avatar" src={status.user.avatar_url} alt="" />
+          ) : (
+            <span className="avatar placeholder" />
+          )}
+          <span>{displayName(status.user) || 'Signed in'}</span>
+          <button className="link" onClick={logout}>
+            Sign out
+          </button>
+        </div>
+      </header>
+
+      {!status.uploadsWritable && (
+        <div className="alert banner">
+          The server can't write to <code>{status.uploadsDir}</code>. Run it as the <code>pipedal_d</code> user (see
+          README) so downloads land in PiPedal's folders.
+        </div>
+      )}
+
+      <nav className="tabs">
+        {TABS.map((t) => (
+          <button key={t.id} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>
+            {t.label}
+            {t.id === 'installed' && library.length > 0 && <span className="count">{library.length}</span>}
+          </button>
+        ))}
+      </nav>
+
+      <div className="filters" hidden={tab === 'sound'}>
+        <div className="segmented">
+          {(['nam', 'ir'] as Format[]).map((f) => (
+            <button key={f} className={format === f ? 'active' : ''} onClick={() => setFormat(f)}>
+              {FORMAT_LABELS[f]}
+            </button>
+          ))}
+        </div>
+        {format === 'nam' && (
+          <div className="segmented" title="NAM architecture. PiPedal 2.0+ supports A2, which sounds better and uses less CPU.">
+            {(['2', '1'] as Architecture[]).map((a) => (
+              <button key={a} className={architecture === a ? 'active' : ''} onClick={() => setArchitecture(a)}>
+                A{a}
+              </button>
+            ))}
+          </div>
+        )}
+        {tab !== 'latest' && tab !== 'installed' && (
+          <select value={gear} onChange={(e) => setGear(e.target.value)}>
+            {GEARS.map((g) => (
+              <option key={g} value={g}>
+                {g ? GEAR_LABELS[g] : 'All gear'}
+              </option>
+            ))}
+          </select>
+        )}
+        {(tab === 'search' || tab === 'favorited' || tab === 'downloaded' || tab === 'created') && (
+          <form
+            className="search"
+            onSubmit={(e) => {
+              e.preventDefault();
+              setQuery(searchText.trim());
+            }}
+          >
+            <input
+              type="search"
+              placeholder={tab === 'search' ? 'Search TONE3000…' : 'Filter by title…'}
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+            />
+            <button className="btn" type="submit">
+              Search
+            </button>
+          </form>
+        )}
+        {tab === 'search' && (
+          <select value={sort} onChange={(e) => setSort(e.target.value)}>
+            {SORTS.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+
+      {tab === 'search' && (
+        <p className="muted small hint">
+          TONE3000 heavily rate-limits search. For full catalog browsing, use <strong>Browse TONE3000</strong>.
+        </p>
+      )}
+
+      {listError && tab !== 'sound' && <div className="alert">{listError}</div>}
+
+      <main>
+        <AudioSearch visible={tab === 'sound'} library={library} onOpenTone={openTone} onQueued={refreshJobs} />
+        {tab === 'sound' ? null : tab === 'installed' ? (
+          installedList.length === 0 ? (
+            <div className="empty">No {FORMAT_LABELS[format]} tones installed with this downloader yet.</div>
+          ) : (
+            <div className="grid">
+              {installedList.map((entry) => (
+                <button key={entry.toneId} className="tone-card" onClick={() => openTone(entry.toneId)}>
+                  <div className="tone-image">
+                    {entry.image ? <img src={entry.image} alt="" loading="lazy" /> : <div className="tone-image-placeholder">T3K</div>}
+                  </div>
+                  <div className="tone-body">
+                    <div className="tone-title">{entry.title}</div>
+                    <div className="tone-meta">
+                      <span className="chip">{GEAR_LABELS[entry.gear] ?? entry.gear}</span>
+                      <span className="chip format">
+                        {FORMAT_LABELS[entry.format] ?? entry.format}
+                        {entry.architecture ? ` A${entry.architecture}` : ''}
+                      </span>
+                      <span className="muted small">{entry.files.length} files</span>
+                    </div>
+                    <div className="creator">@{entry.username}</div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )
+        ) : (
+          <>
+            {tones.length === 0 && !loading && !listError && (
+              <div className="empty">
+                {tab === 'search' && !query && !gear && !sort ? 'Enter a search term.' : 'No tones found.'}
+              </div>
+            )}
+            <div className="grid">
+              {tones.map((tone) => (
+                <ToneCard key={tone.id} tone={tone} installed={installedByTone.has(tone.id)} onOpen={(t) => openTone(t.id)} />
+              ))}
+              {(tab === 'trending' || tab === 'latest') && tones.length > 0 && (
+                <button className="tone-card discover" onClick={browseTone3000}>
+                  <span className="t3k-mark big">T3K</span>
+                  <span>Discover more on TONE3000</span>
+                </button>
+              )}
+            </div>
+            {loading && <div className="loading">Loading…</div>}
+            {!loading && page < totalPages && (
+              <div className="load-more">
+                <button className="btn" onClick={() => loadPage(page + 1)}>
+                  Load more
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </main>
+
+      {openToneId !== null && (
+        <ToneDetail
+          key={openToneId}
+          toneId={openToneId}
+          architecture={architecture}
+          installed={installedByTone.get(openToneId)}
+          onClose={closeTone}
+          onQueued={refreshJobs}
+          onOpenRig={() => setRigOpen(true)}
+        />
+      )}
+
+      <JobsPanel jobs={jobs} onChanged={refreshJobs} />
+      <LiveRigPanel open={rigOpen} onClose={() => setRigOpen(false)} />
+    </div>
+  );
+}

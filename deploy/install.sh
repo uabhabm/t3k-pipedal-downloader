@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Installs the TONE3000 downloader on a PiPedal machine (Raspberry Pi OS / Ubuntu).
+# Run from the project directory after `npm run build`:  sudo ./deploy/install.sh
+set -euo pipefail
+
+INSTALL_DIR=/opt/t3k-downloader
+CONFIG_DIR=/etc/t3k-downloader
+DATA_DIR=/var/lib/t3k-downloader
+SERVICE=t3k-downloader
+
+if [[ $EUID -ne 0 ]]; then
+  echo "Run as root: sudo $0" >&2
+  exit 1
+fi
+if ! id pipedal_d >/dev/null 2>&1; then
+  echo "User pipedal_d not found. Is PiPedal installed?" >&2
+  exit 1
+fi
+if ! command -v node >/dev/null; then
+  echo "Node.js 18.17+ is required: sudo apt install nodejs npm" >&2
+  exit 1
+fi
+if [[ ! -f dist/server/index.js ]]; then
+  echo "Build first: npm install && npm run build" >&2
+  exit 1
+fi
+
+mkdir -p "$INSTALL_DIR" "$CONFIG_DIR" "$DATA_DIR"
+rm -rf "$INSTALL_DIR/dist"
+cp -r dist package.json package-lock.json "$INSTALL_DIR/"
+(cd "$INSTALL_DIR" && npm ci --omit=dev --no-audit --no-fund)
+
+if [[ ! -f "$CONFIG_DIR/config.json" ]]; then
+  cp deploy/config.example.json "$CONFIG_DIR/config.json"
+  echo "Created $CONFIG_DIR/config.json. Add your TONE3000 publishable key to it."
+fi
+chown root:pipedal_d "$CONFIG_DIR/config.json"
+chmod 640 "$CONFIG_DIR/config.json"
+
+# Self-signed certificate: browsers only allow the NAM player and guitar input over HTTPS (or on localhost).
+if [[ ! -f "$CONFIG_DIR/key.pem" ]] && command -v openssl >/dev/null; then
+  HOST=$(hostname)
+  openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj "/CN=$HOST.local" \
+    -addext "subjectAltName=DNS:$HOST.local,DNS:$HOST,DNS:localhost,IP:127.0.0.1" \
+    -keyout "$CONFIG_DIR/key.pem" -out "$CONFIG_DIR/cert.pem" 2>/dev/null
+  echo "Created a self-signed HTTPS certificate in $CONFIG_DIR."
+fi
+if [[ -f "$CONFIG_DIR/key.pem" ]]; then
+  chown root:pipedal_d "$CONFIG_DIR/key.pem" "$CONFIG_DIR/cert.pem"
+  chmod 640 "$CONFIG_DIR/key.pem"
+  chmod 644 "$CONFIG_DIR/cert.pem"
+fi
+chown -R pipedal_d:pipedal_d "$DATA_DIR"
+chmod 700 "$DATA_DIR"
+
+cp deploy/t3k-downloader.service /etc/systemd/system/$SERVICE.service
+systemctl daemon-reload
+systemctl enable --now $SERVICE
+systemctl restart $SERVICE
+
+PORT=$(node -e "try{console.log(require('$CONFIG_DIR/config.json').port||8095)}catch{console.log(8095)}")
+SCHEME=$(node -e "try{const c=require('$CONFIG_DIR/config.json');console.log(c.tlsCert&&c.tlsKey?'https':'http')}catch{console.log('http')}")
+echo
+echo "Installed. Open $SCHEME://$(hostname).local:$PORT/ in a browser."
+echo "Logs: journalctl -u $SERVICE -f"

@@ -1,0 +1,49 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build
+
+      # The release asset keeps the same name in every version, so releases/latest/download/t3k-downloader.tgz always works.
+      - name: Package
+        id: package
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          [[ "$GITHUB_REF_TYPE" == "tag" ]] || version="$(node -p "require('./package.json').version")-${GITHUB_SHA::7}"
+          mkdir -p staging/t3k-downloader
+          cp -r dist package.json package-lock.json deploy README.md LICENSE staging/t3k-downloader/
+          echo "$version" > staging/t3k-downloader/VERSION
+          tar -czf t3k-downloader.tgz -C staging t3k-downloader
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: t3k-downloader-${{ steps.package.outputs.version }}
+          path: t3k-downloader.tgz
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: t3k-downloader.tgz
+          generate_release_notes: true

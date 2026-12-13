@@ -1,0 +1,12 @@
+{
+  "publishableKey": "t3k_pub_REPLACE_ME",
+  "port": 8095,
+  "host": "0.0.0.0",
+  "redirectUri": "",
+  "uploadsDir": "/var/pipedal/audio_uploads",
+  "namSubdir": "NeuralAmpModels",
+  "irSubdir": "CabIR",
+  "requestsPerMinute": 90,
+  "tlsCert": "/etc/t3k-downloader/cert.pem",
+  "tlsKey": "/etc/t3k-downloader/key.pem"
+}

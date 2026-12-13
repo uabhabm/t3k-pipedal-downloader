@@ -1,0 +1,21 @@
+[Unit]
+Description=TONE3000 downloader for PiPedal
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Runs as PiPedal's service account so installed files are owned and readable by PiPedal.
+User=pipedal_d
+Group=pipedal_d
+UMask=0002
+WorkingDirectory=/opt/t3k-downloader
+Environment=NODE_ENV=production
+Environment=T3K_CONFIG=/etc/t3k-downloader/config.json
+Environment=T3K_DATA_DIR=/var/lib/t3k-downloader
+ExecStart=/usr/bin/node /opt/t3k-downloader/dist/server/index.js
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
