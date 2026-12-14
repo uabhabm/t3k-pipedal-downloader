@@ -134,7 +134,7 @@ export type Format = 'nam' | 'ir';
 export type Architecture = '1' | '2';
 
 export const GEAR_LABELS: Record<string, string> = {
-  amp: 'Amp',
+  amp: 'Amp only',
   'amp-cab': 'Amp + Cab',
   'full-rig': 'Amp + Cab',
   pedal: 'Pedal',

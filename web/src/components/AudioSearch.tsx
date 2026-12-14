@@ -5,6 +5,24 @@ import { GEAR_LABELS, displayName, type AudioSearchExample, type LibraryEntry, t
 import { PiPedalBar, RigPlayButton, SAMPLE_NAMES, usePiPedalPreview } from './PiPedalPreview.tsx';
 
 const GEARS = ['', 'amp', 'amp-cab', 'pedal', 'outboard', 'cab', 'space', 'experimental'];
+const FILTERS_KEY = 't3k.soundSearchFilters';
+
+interface Filters {
+  gear: string;
+  popularOnly: boolean;
+}
+
+function loadFilters(): Filters {
+  try {
+    const saved = JSON.parse(localStorage.getItem(FILTERS_KEY) ?? '{}') as Partial<Filters>;
+    return {
+      gear: GEARS.includes(String(saved.gear)) ? String(saved.gear) : '',
+      popularOnly: saved.popularOnly ?? true,
+    };
+  } catch {
+    return { gear: '', popularOnly: true };
+  }
+}
 
 type Phase = 'idle' | 'preparing' | 'uploading' | 'searching';
 const PHASE_LABELS: Record<Phase, string> = {
@@ -31,8 +49,8 @@ export function AudioSearch({ visible, library, onOpenTone, onQueued }: Props) {
   const [phase, setPhase] = useState<Phase>('idle');
   const [embedding, setEmbedding] = useState<number[] | null>(null);
   const [trimmed, setTrimmed] = useState(false);
-  const [gear, setGear] = useState('');
-  const [popularOnly, setPopularOnly] = useState(true);
+  const [gear, setGear] = useState(() => loadFilters().gear);
+  const [popularOnly, setPopularOnly] = useState(() => loadFilters().popularOnly);
   const [results, setResults] = useState<SimilarModel[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [queued, setQueued] = useState<Set<number>>(new Set());
@@ -89,7 +107,8 @@ export function AudioSearch({ visible, library, onOpenTone, onQueued }: Props) {
     }
   };
 
-  const changeFilters = (filters: { gear: string; popularOnly: boolean }) => {
+  const changeFilters = (filters: Filters) => {
+    localStorage.setItem(FILTERS_KEY, JSON.stringify(filters));
     setGear(filters.gear);
     setPopularOnly(filters.popularOnly);
     if (!embedding) return;

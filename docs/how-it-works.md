@@ -156,7 +156,7 @@ sequenceDiagram
 ```
 
 - **What to search with:** one of the six riffs from TONE3000's blog post, or your own recording of a guitar or bass on its own, 2 to 60 seconds. Amp, cab and effects in the recording count as part of the tone. TONE3000 stores every recording you upload, so each riff is uploaded only once per session.
-- **Filters:** gear type, and popular tones only (a TONE3000 trending score of at least 0.5, as TONE3000's Related Tones uses). Changing a filter searches again with the same vector, without uploading again.
+- **Filters:** gear type, such as **Amp only** (TONE3000's Amp Only filter, captures without a cabinet, for playing through a real amp and speaker or a cab IR), and popular tones only (a TONE3000 trending score of at least 0.5, as TONE3000's Related Tones uses). Changing a filter searches again with the same vector, without uploading again. The app remembers both filters on each device.
 - **Results:** each has a similarity score (1 is identical; TONE3000 says a capture's closest match is typically around 0.85), **▶ Rig**, **Install** for just that capture, and **Details** for the whole tone. For a riff, the app offers the DI clip TONE3000's demo plays its results through as the rig's sample.
 - The riff list comes from `https://www.tone3000.com/labs/audio-search.json`, the data behind the blog post rather than a documented API. The server caches the list and the riff audio in its data directory.
 
