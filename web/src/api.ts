@@ -8,6 +8,7 @@ import type {
   Model,
   Paginated,
   PiPedalStatus,
+  PublicUser,
   SimilarModel,
   Status,
   Tone,
@@ -56,7 +57,11 @@ export interface ListOptions {
   gear?: string;
   query?: string;
   sort?: string;
+  /** A username; only search uses it. */
+  creator?: string;
 }
+
+export type UsersSort = 'tones' | 'downloads' | 'favorites' | 'models';
 
 export const api = {
   status: () => call<Status>('/api/status'),
@@ -84,6 +89,7 @@ export const api = {
           page_size: 24,
           sort: options.sort,
           gears: options.gear,
+          creators: options.creator,
           format: options.format,
           architecture: options.format === 'nam' ? options.architecture : undefined,
         })}`,
@@ -93,6 +99,10 @@ export const api = {
       `/api/t3k/tones/${kind}${query({ page: options.page, page_size: 24, gear: options.gear, query: options.query })}`,
     );
   },
+
+  /** TONE3000 returns at most 10 creators per page. */
+  users: (options: { query?: string; sort: UsersSort; page: number }) =>
+    call<Paginated<PublicUser>>(`/api/t3k/users${query({ query: options.query, sort: options.sort, page: options.page, page_size: 10 })}`),
 
   tone: (id: number, architecture: Architecture) => call<Tone>(`/api/t3k/tones/${id}${query({ architecture })}`),
 
@@ -135,10 +145,16 @@ export const api = {
       headers: { 'Content-Type': 'audio/wav' },
       body: wav,
     }),
-  similarModels: (embedding: number[], options: { gear?: string; popularOnly: boolean }) =>
+  similarModels: (embedding: number[], options: { gear?: string; popularOnly: boolean; creator?: string }) =>
     call<SimilarModel[]>('/api/audio-search/similar', {
       method: 'POST',
-      body: JSON.stringify({ embedding, gear: options.gear ? [options.gear] : undefined, popularOnly: options.popularOnly, limit: 25 }),
+      body: JSON.stringify({
+        embedding,
+        gear: options.gear ? [options.gear] : undefined,
+        creators: options.creator ? [options.creator] : undefined,
+        popularOnly: options.popularOnly,
+        limit: 25,
+      }),
     }),
 };
 

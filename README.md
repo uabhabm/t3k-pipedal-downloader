@@ -5,6 +5,7 @@ A web app that runs on your [PiPedal](https://github.com/rerdavies/pipedal) mach
 - **Browse and install.** Trending, Latest, Favorites, Downloaded, Created and Search tabs, filtered by NAM or IR and by gear type, plus TONE3000's own catalog browser. Pick the models you want and they are installed in the background into the same folders, with the same names and info cards, as PiPedal's built-in TONE3000 downloader uses.
 - **▶ Rig: play a capture through your rig before you install it.** PiPedal switches to a preset of its own, loads the capture into TooB Neural Amp Modeler and switches back to your preset when you stop. Play your guitar through it, or one of TONE3000's DI clips.
 - **Search by sound.** Pick a riff or upload a few seconds of guitar, and TONE3000's Tone2Vec finds the captures that sound closest. Each result can be played on the rig or installed straight away.
+- **Creators.** Find TONE3000 creators by username or by most tones, downloads, favorites or models, then list their tones or search by sound among their captures only.
 - **Test play in the browser** with TONE3000's NAM web player, using a DI clip or your guitar through the phone or PC's audio interface.
 - **Installable app (PWA)** with its own icon and window, and **remote access** through a Cloudflare Tunnel.
 

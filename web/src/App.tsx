@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, api, type ListKind } from './api.ts';
 import { AudioSearch } from './components/AudioSearch.tsx';
+import { Creators } from './components/Creators.tsx';
 import { JobsPanel } from './components/JobsPanel.tsx';
 import { LiveRigButton, LiveRigPanel } from './components/LiveRig.tsx';
 import { SignIn } from './components/SignIn.tsx';
@@ -19,7 +20,7 @@ import {
   type Tone,
 } from './types.ts';
 
-type Tab = ListKind | 'sound' | 'installed';
+type Tab = ListKind | 'sound' | 'creators' | 'installed';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'trending', label: 'Trending' },
@@ -29,6 +30,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'created', label: 'Created' },
   { id: 'search', label: 'Search' },
   { id: 'sound', label: 'Search by sound' },
+  { id: 'creators', label: 'Creators' },
   { id: 'installed', label: 'On PiPedal' },
 ];
 
@@ -67,6 +69,8 @@ export function App() {
   const [searchText, setSearchText] = useState('');
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState('');
+  /** A username that Search and Search by sound are limited to. */
+  const [creator, setCreator] = useState('');
 
   const [tones, setTones] = useState<Tone[]>([]);
   const [page, setPage] = useState(1);
@@ -148,8 +152,8 @@ export function App() {
 
   const loadPage = useCallback(
     async (pageNumber: number) => {
-      if (tab === 'installed' || tab === 'sound') return;
-      if (tab === 'search' && !query && !gear && !sort) {
+      if (tab === 'installed' || tab === 'sound' || tab === 'creators') return;
+      if (tab === 'search' && !query && !gear && !sort && !creator) {
         setTones([]);
         setTotalPages(1);
         return;
@@ -158,7 +162,15 @@ export function App() {
       setLoading(true);
       setListError(null);
       try {
-        const result = await api.listTones(tab, { page: pageNumber, format, architecture, gear, query, sort });
+        const result = await api.listTones(tab, {
+          page: pageNumber,
+          format,
+          architecture,
+          gear,
+          query,
+          sort,
+          creator: tab === 'search' ? creator : undefined,
+        });
         if (id !== requestId.current) return;
         setTones((prev) => (pageNumber === 1 ? result.data : [...prev, ...result.data]));
         setPage(pageNumber);
@@ -171,7 +183,7 @@ export function App() {
         if (id === requestId.current) setLoading(false);
       }
     },
-    [tab, format, architecture, gear, query, sort, refreshStatus],
+    [tab, format, architecture, gear, query, sort, creator, refreshStatus],
   );
 
   useEffect(() => {
@@ -188,6 +200,17 @@ export function App() {
   const closeTone = () => {
     history.replaceState(null, '', window.location.pathname + window.location.search);
     setOpenToneId(null);
+  };
+
+  const showCreatorTones = (username: string) => {
+    setCreator(username);
+    setSearchText('');
+    setQuery('');
+    setTab('search');
+  };
+  const searchCreatorBySound = (username: string) => {
+    setCreator(username);
+    setTab('sound');
   };
 
   const browseTone3000 = async () => {
@@ -271,7 +294,7 @@ export function App() {
         ))}
       </nav>
 
-      <div className="filters" hidden={tab === 'sound'}>
+      <div className="filters" hidden={tab === 'sound' || tab === 'creators'}>
         <div className="segmented">
           {(['nam', 'ir'] as Format[]).map((f) => (
             <button key={f} className={format === f ? 'active' : ''} onClick={() => setFormat(f)}>
@@ -325,6 +348,14 @@ export function App() {
             ))}
           </select>
         )}
+        {tab === 'search' && creator && (
+          <span className="chip filter-chip">
+            Only @{creator}
+            <button className="link" onClick={() => setCreator('')} aria-label="Search all creators" title="Search all creators">
+              ✕
+            </button>
+          </span>
+        )}
       </div>
 
       {tab === 'search' && (
@@ -333,11 +364,19 @@ export function App() {
         </p>
       )}
 
-      {listError && tab !== 'sound' && <div className="alert">{listError}</div>}
+      {listError && tab !== 'sound' && tab !== 'creators' && <div className="alert">{listError}</div>}
 
       <main>
-        <AudioSearch visible={tab === 'sound'} library={library} onOpenTone={openTone} onQueued={refreshJobs} />
-        {tab === 'sound' ? null : tab === 'installed' ? (
+        <AudioSearch
+          visible={tab === 'sound'}
+          library={library}
+          creator={creator}
+          onClearCreator={() => setCreator('')}
+          onOpenTone={openTone}
+          onQueued={refreshJobs}
+        />
+        <Creators visible={tab === 'creators'} onShowTones={showCreatorTones} onSearchBySound={searchCreatorBySound} />
+        {tab === 'sound' || tab === 'creators' ? null : tab === 'installed' ? (
           installedList.length === 0 ? (
             <div className="empty">No {FORMAT_LABELS[format]} tones installed with this downloader yet.</div>
           ) : (
@@ -367,7 +406,7 @@ export function App() {
           <>
             {tones.length === 0 && !loading && !listError && (
               <div className="empty">
-                {tab === 'search' && !query && !gear && !sort ? 'Enter a search term.' : 'No tones found.'}
+                {tab === 'search' && !query && !gear && !sort && !creator ? 'Enter a search term.' : 'No tones found.'}
               </div>
             )}
             <div className="grid">
@@ -402,6 +441,10 @@ export function App() {
           onClose={closeTone}
           onQueued={refreshJobs}
           onOpenRig={() => setRigOpen(true)}
+          onShowCreator={(username) => {
+            closeTone();
+            showCreatorTones(username);
+          }}
         />
       )}
 

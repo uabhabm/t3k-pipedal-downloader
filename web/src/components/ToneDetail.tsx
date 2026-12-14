@@ -20,6 +20,7 @@ interface Props {
   onClose: () => void;
   onQueued: () => void;
   onOpenRig: () => void;
+  onShowCreator: (username: string) => void;
 }
 
 const SIZE_LABELS: Record<string, string> = {
@@ -30,7 +31,15 @@ const SIZE_LABELS: Record<string, string> = {
   custom: 'Custom',
 };
 
-export function ToneDetail({ toneId, architecture: defaultArchitecture, installed, onClose, onQueued, onOpenRig }: Props) {
+export function ToneDetail({
+  toneId,
+  architecture: defaultArchitecture,
+  installed,
+  onClose,
+  onQueued,
+  onOpenRig,
+  onShowCreator,
+}: Props) {
   const [architecture, setArchitecture] = useState<Architecture>(defaultArchitecture);
   const [tone, setTone] = useState<Tone | null>(null);
   const [models, setModels] = useState<Model[] | null>(null);
@@ -143,6 +152,11 @@ export function ToneDetail({ toneId, architecture: defaultArchitecture, installe
                   )}
                   <span>@{displayName(tone.user)}</span>
                 </a>
+                {tone.user?.username && (
+                  <button className="link small more-from" onClick={() => onShowCreator(tone.user.username)}>
+                    More from this creator
+                  </button>
+                )}
                 <div className="muted small">
                   {tone.downloads_count} downloads · {tone.favorites_count} favorites
                 </div>

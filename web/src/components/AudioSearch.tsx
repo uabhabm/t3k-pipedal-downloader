@@ -37,12 +37,15 @@ type Query = { kind: 'example'; example: AudioSearchExample } | { kind: 'file'; 
 interface Props {
   visible: boolean;
   library: LibraryEntry[];
+  /** Only captures by this username, or every creator. */
+  creator: string;
+  onClearCreator: () => void;
   onOpenTone: (toneId: number) => void;
   onQueued: () => void;
 }
 
 /** TONE3000 search by audio: a recording in, the closest NAM A2 captures out, each playable on PiPedal. */
-export function AudioSearch({ visible, library, onOpenTone, onQueued }: Props) {
+export function AudioSearch({ visible, library, creator, onClearCreator, onOpenTone, onQueued }: Props) {
   const [examples, setExamples] = useState<AudioSearchExample[] | null>(null);
   const [examplesError, setExamplesError] = useState<string | null>(null);
   const [query, setQuery] = useState<Query | null>(null);
@@ -73,11 +76,27 @@ export function AudioSearch({ visible, library, onOpenTone, onQueued }: Props) {
 
   const installedModelIds = useMemo(() => new Set(library.flatMap((e) => e.files.map((f) => f.modelId))), [library]);
 
-  const findSimilar = async (vector: number[], id: number, filters: { gear: string; popularOnly: boolean }) => {
+  const findSimilar = async (vector: number[], id: number, filters: Filters) => {
     setPhase('searching');
-    const list = await api.similarModels(vector, filters);
+    const list = await api.similarModels(vector, { ...filters, creator });
     if (id === searchId.current) setResults(list);
   };
+
+  /** Searches again with the vector already computed, so the recording isn't uploaded again. */
+  const refine = (vector: number[], filters: Filters) => {
+    const id = ++searchId.current;
+    setError(null);
+    findSimilar(vector, id, filters)
+      .catch((e) => id === searchId.current && setError((e as Error).message))
+      .finally(() => id === searchId.current && setPhase('idle'));
+  };
+
+  const searchedCreator = useRef(creator);
+  useEffect(() => {
+    if (searchedCreator.current === creator) return;
+    searchedCreator.current = creator;
+    if (embedding) refine(embedding, { gear, popularOnly });
+  }, [creator]);
 
   const search = async (next: Query, cacheKey: string | null, load: () => Promise<ArrayBuffer>) => {
     const id = ++searchId.current;
@@ -111,12 +130,7 @@ export function AudioSearch({ visible, library, onOpenTone, onQueued }: Props) {
     localStorage.setItem(FILTERS_KEY, JSON.stringify(filters));
     setGear(filters.gear);
     setPopularOnly(filters.popularOnly);
-    if (!embedding) return;
-    const id = ++searchId.current;
-    setError(null);
-    findSimilar(embedding, id, filters)
-      .catch((e) => id === searchId.current && setError((e as Error).message))
-      .finally(() => id === searchId.current && setPhase('idle'));
+    if (embedding) refine(embedding, filters);
   };
 
   const searchExample = (example: AudioSearchExample) =>
@@ -221,6 +235,14 @@ export function AudioSearch({ visible, library, onOpenTone, onQueued }: Props) {
           <input type="checkbox" checked={popularOnly} onChange={(e) => changeFilters({ gear, popularOnly: e.target.checked })} />
           Popular tones only
         </label>
+        {creator && (
+          <span className="chip filter-chip">
+            Only @{creator}
+            <button className="link" onClick={onClearCreator} aria-label="Search all creators" title="Search all creators">
+              ✕
+            </button>
+          </span>
+        )}
       </div>
 
       {busy && <div className="loading">{PHASE_LABELS[phase]}</div>}
@@ -238,7 +260,9 @@ export function AudioSearch({ visible, library, onOpenTone, onQueued }: Props) {
             </div>
           )}
           {results.length === 0 ? (
-            <div className="empty">No matching captures. Try All gear, or turn off Popular tones only.</div>
+            <div className="empty">
+              No matching captures{creator ? ` from @${creator}` : ''}. Try All gear, or turn off Popular tones only.
+            </div>
           ) : (
             <ul className="sound-results">
               {results.map((item) => {

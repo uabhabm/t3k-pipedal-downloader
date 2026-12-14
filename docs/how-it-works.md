@@ -5,6 +5,7 @@
 - [Browsing and installing](#browsing-and-installing)
 - [Rig preview: playing a capture through your rig](#rig-preview-playing-a-capture-through-your-rig)
 - [Search by sound](#search-by-sound)
+- [Creators](#creators)
 - [Test play in the browser](#test-play-in-the-browser)
 - [The installable app](#the-installable-app)
 - [Remote access](#remote-access)
@@ -43,7 +44,7 @@ The tokens are stored on the server only (`tokens.json` in the data directory, r
 
 ## Browsing and installing
 
-The tabs (Trending, Latest, Favorites, Downloaded, Created, Search) list TONE3000 tones, filtered by format (NAM or IR) and gear type. **Browse TONE3000** opens TONE3000's own catalog browser (its Select flow); the tone you pick opens in the app.
+The tabs (Trending, Latest, Favorites, Downloaded, Created, Search) list TONE3000 tones, filtered by format (NAM or IR) and gear type. Search can also be limited to one [creator](#creators). **Browse TONE3000** opens TONE3000's own catalog browser (its Select flow); the tone you pick opens in the app.
 
 When you install models, the server downloads them in a background queue and writes them where PiPedal's own TONE3000 downloader would:
 
@@ -159,6 +160,17 @@ sequenceDiagram
 - **Filters:** gear type, such as **Amp only** (TONE3000's Amp Only filter, captures without a cabinet, for playing through a real amp and speaker or a cab IR), and popular tones only (a TONE3000 trending score of at least 0.5, as TONE3000's Related Tones uses). Changing a filter searches again with the same vector, without uploading again. The app remembers both filters on each device.
 - **Results:** each has a similarity score (1 is identical; TONE3000 says a capture's closest match is typically around 0.85), **▶ Rig**, **Install** for just that capture, and **Details** for the whole tone. For a riff, the app offers the DI clip TONE3000's demo plays its results through as the rig's sample.
 - The riff list comes from `https://www.tone3000.com/labs/audio-search.json`, the data behind the blog post rather than a documented API. The server caches the list and the riff audio in its data directory.
+
+## Creators
+
+The **Creators** tab lists TONE3000 creators with public content, from TONE3000's `GET /users`. Search by username, or sort by most tones, downloads, favorites or models; TONE3000 returns ten creators per page, so **Load more** fetches the next ten.
+
+Each creator has two shortcuts:
+
+- **Tones** opens Search limited to that creator (`creators=<username>` on TONE3000's tone search), still filtered by format, architecture and gear, and combinable with a search term and sort order.
+- **Search by sound** limits Search by sound to that creator's captures, for example to find the capture from a creator you trust that sounds closest to a riff.
+
+The limit shows as an **Only @username** chip in Search and Search by sound; ✕ removes it, and Search by sound then searches again with the same recording. **More from this creator** in a tone's details does the same as Tones.
 
 ## Test play in the browser
 

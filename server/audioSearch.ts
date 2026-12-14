@@ -158,15 +158,19 @@ export class AudioSearch {
 
   /** The captures closest to a vector, nearest first. */
   async similar(body: unknown): Promise<unknown> {
-    const { embedding, gear, limit, popularOnly } = (body ?? {}) as Record<string, unknown>;
+    const { embedding, gear, creators, limit, popularOnly } = (body ?? {}) as Record<string, unknown>;
     if (!Array.isArray(embedding) || embedding.length !== EMBEDDING_DIMENSIONS || !embedding.every((v) => Number.isFinite(v))) {
       throw new BadRequest(`embedding must be ${EMBEDDING_DIMENSIONS} numbers.`);
     }
     const gears = Array.isArray(gear) ? gear.filter((g): g is string => GEARS.includes(String(g))) : [];
+    const usernames = Array.isArray(creators)
+      ? creators.filter((c): c is string => typeof c === 'string' && c.length > 0 && c.length <= 100).slice(0, 10)
+      : [];
     const result = await this.postJson<{ data: unknown[] }>('models/similar', {
       embedding,
       limit: Math.min(25, Math.max(1, Number(limit) || 25)),
       ...(gears.length > 0 ? { gear: gears } : {}),
+      ...(usernames.length > 0 ? { creators: usernames } : {}),
       // The value TONE3000's Related Tones uses.
       ...(popularOnly ? { min_trending_score: 0.5 } : {}),
     });

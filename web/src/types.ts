@@ -7,6 +7,16 @@ export interface EmbeddedUser {
   url: string;
 }
 
+/** A creator with public content, from GET /users. */
+export interface PublicUser extends EmbeddedUser {
+  bio: string | null;
+  links: string[] | null;
+  downloads_count: number;
+  favorites_count: number;
+  models_count: number;
+  tones_count: number;
+}
+
 export interface Tone {
   id: number;
   title: string;
