@@ -13,7 +13,7 @@ Your TONE3000 sign-in stays on the PiPedal machine; the browser only talks to th
 
 ## Documentation
 
-- [User manual](docs/manual.md): connecting the rig, trying captures with ▶ Rig, cab or no cab, searching by text, sound and creator, Browse TONE3000, and installing.
+- [User manual](docs/manual.md): connecting the rig, trying captures with ▶ Rig, cab or no cab, searching by text, sound and creator, Browse TONE3000, and installing. Also [in Swedish](docs/manual.sv.md).
 - [Install on PiPedal](docs/install-on-pipedal.md): requirements, installation, PiPedal settings, remote access, updating and troubleshooting.
 - [How it works](docs/how-it-works.md): architecture, the ▶ Rig signal path, search by sound, and where files go.
 

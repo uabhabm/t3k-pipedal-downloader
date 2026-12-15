@@ -1,5 +1,7 @@
 # User manual
 
+*[Svensk version](manual.sv.md)*
+
 How to use the TONE3000 downloader with PiPedal: connecting the rig, trying NAM captures through your amp, finding tones in four different ways, and installing them. The examples use the rig this app was built for: PiPedal on an HP EliteBook with a **Laney L5-Studio** as both the USB audio interface and the amp.
 
 For installation, see [Install on PiPedal](install-on-pipedal.md). For the technical background, see [How it works](how-it-works.md).
