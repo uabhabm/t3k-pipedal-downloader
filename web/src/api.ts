@@ -137,6 +137,14 @@ export const api = {
   playPiPedalSample: (sample: string) =>
     call<PiPedalStatus>('/api/pipedal/sample', { method: 'POST', body: JSON.stringify({ sample }) }),
   stopPiPedalSample: () => call<PiPedalStatus>('/api/pipedal/sample', { method: 'DELETE' }),
+  /** Returns PiPedal's status after a commit; previews return none. */
+  setPiPedalControl: async (symbol: string, value: number, commit: boolean) => {
+    const result = await call<PiPedalStatus | { ok: true }>('/api/pipedal/control', {
+      method: 'POST',
+      body: JSON.stringify({ symbol, value, commit }),
+    });
+    return 'reachable' in result ? result : null;
+  },
 
   audioSearchExamples: () => call<AudioSearchExample[]>('/api/audio-search/examples'),
   embedAudio: (wav: Blob) =>

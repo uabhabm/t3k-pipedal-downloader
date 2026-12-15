@@ -182,6 +182,14 @@ Medan ett capture spelar blir raden grön och visar vad som spelas, från vilken
 
 ![▶ Rig spelar Brit-klippet genom ett amp only-capture](images/rig-playing.png)
 
+Rattarna under är förhandsboardens Neural Amp Modeler, och de fungerar som i PiPedal: dra uppåt eller nedåt för att vrida (håll ner Skift för finare steg), eller tryck på värdet för att skriva in ett.
+
+- **Input Gain** styr hur hårt gitarren eller klippet driver capturet. Höj för mer distorsion, sänk om ett capture förvränger mer än det borde.
+- **Output Gain** jämnar ut nivån mellan starka och svaga captures, så att du jämför toner och inte volymer.
+- **Noise Gate** tystar brus mellan tonerna, vilket high gain-captures behöver. **Off** är minimum.
+
+PiPedal ändrar ljudet medan du drar, och inställningen sparas i förhandsboarden när du släpper, så den följer med till nästa capture du provar. Dina egna presets påverkas inte.
+
 ### Testspela i webbläsaren
 
 Tonvyn har också **Test play** med TONE3000:s NAM-spelare för webben, under PiPedal-raden. Den kör capturet i mobilen eller datorn och spelar genom dess högtalare eller hörlurar, med ett testklipp eller med gitarren via mobilens eller datorns eget ljudkort (**Plug in and play**, som ställs in under **Live rig**). Den är praktisk när du inte är vid riggen, men har mer fördröjning än ▶ Rig, och du hör enheten i stället för din rigg. Dess **Cab IR**-val påverkar bara webbläsarspelaren; välj **None (real cab)** när webbläsarspelaren matar en riktig gitarrkabinett.

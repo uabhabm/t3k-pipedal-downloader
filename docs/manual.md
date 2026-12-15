@@ -182,6 +182,14 @@ While a capture plays, the bar turns green and says what is playing, from which 
 
 ![▶ Rig playing the Brit sample through an amp-only capture](images/rig-playing.png)
 
+The knobs below are the preview preset's Neural Amp Modeler, and they work like those in PiPedal: drag up or down to turn one (hold Shift for finer steps), or tap the value to type one.
+
+- **Input Gain** sets how hard your guitar or the sample drives the capture. Raise it for more breakup, lower it if a capture distorts more than it should.
+- **Output Gain** matches the level of loud and quiet captures, so you compare tones and not volumes.
+- **Noise Gate** silences hiss between notes, which high-gain captures need. **Off** is the minimum.
+
+PiPedal changes the sound while you drag, and the setting is saved in the preview preset when you let go, so it carries over to the next capture you try. Your own presets are not affected.
+
 ### Test play in the browser
 
 The tone view also has **Test play** with TONE3000's NAM web player, under the PiPedal bar. It runs the capture inside the phone or PC and plays through its speaker or headphones, with a sample clip or with your guitar through the phone or PC's own audio interface (**Plug in and play**, set up under **Live rig**). It is handy away from the rig, but it has more latency than ▶ Rig, and you hear the device rather than your rig. Its **Cab IR** choice only affects the browser player; choose **None (real cab)** when the browser player feeds a real guitar cabinet.

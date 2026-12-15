@@ -605,6 +605,80 @@ h4 {
 .pipedal-source-note {
   flex-basis: 100%;
 }
+.nam-controls {
+  flex-basis: 100%;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.nam-controls-title {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+.nam-controls-title .muted {
+  font-weight: normal;
+}
+.nam-knobs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+/* PiPedal's control layout: caption, 36 px dial at 60% opacity, and the value over an underline. */
+.knob {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  width: 80px;
+  height: 116px;
+}
+.knob-label {
+  align-self: stretch;
+  text-align: center;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.knob-dial {
+  width: 36px;
+  height: 36px;
+  fill: var(--text);
+  opacity: 0.6;
+  cursor: ns-resize;
+  touch-action: none;
+  overscroll-behavior: none;
+  transition: opacity 0.15s;
+}
+.knob-dial.dragging,
+.knob-dial:focus-visible {
+  opacity: 0.8;
+  outline: none;
+}
+.knob.disabled .knob-dial {
+  opacity: 0.3;
+  cursor: default;
+}
+.knob-value {
+  width: 60px;
+  height: 28px;
+  padding: 4px 0 6px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.42);
+  border-radius: 0;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12.8px;
+  text-align: center;
+  white-space: nowrap;
+  cursor: text;
+}
+.knob-value:focus {
+  outline: none;
+  color: var(--text);
+  border-bottom: 2px solid var(--accent);
+}
 .model-list input {
   accent-color: var(--accent);
   width: 16px;

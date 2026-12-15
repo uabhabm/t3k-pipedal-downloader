@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { DEFAULT_INPUTS } from 'neural-amp-modeler-wasm';
 import { api } from '../api.ts';
 import type { Model, PiPedalStatus, Tone } from '../types.ts';
+import { Knob } from './Knob.tsx';
 
 const POLL_MS = 10_000;
 const SAMPLE_POLL_MS = 2_000;
@@ -28,6 +29,14 @@ export interface PiPedalPreviewState {
   stop: () => void;
   playSample: () => void;
   stopSample: () => void;
+  /** Sets a Neural Amp Modeler control in the preview preset; only a commit is saved. */
+  setControl: (symbol: string, value: number, commit: boolean) => void;
+}
+
+interface ControlChange {
+  symbol: string;
+  value: number;
+  commit: boolean;
 }
 
 function storedSource(): string {
@@ -71,6 +80,25 @@ export function usePiPedalPreview(tone: Tone | null, enabled: boolean): PiPedalP
     }
   };
 
+  // One control request at a time; while one is under way, later drag positions of a knob replace each other.
+  const controls = useRef<{ busy: boolean; queue: ControlChange[] }>({ busy: false, queue: [] });
+  const sendControls = useCallback(async () => {
+    const pending = controls.current;
+    if (pending.busy) return;
+    const change = pending.queue.shift();
+    if (!change) return;
+    pending.busy = true;
+    try {
+      const result = await api.setPiPedalControl(change.symbol, change.value, change.commit);
+      if (result) setStatus(result);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      pending.busy = false;
+      void sendControls();
+    }
+  }, []);
+
   const sampleReady = Boolean(status?.preview && status.player);
   const sample = source || undefined;
 
@@ -100,7 +128,49 @@ export function usePiPedalPreview(tone: Tone | null, enabled: boolean): PiPedalP
     stop: () => void run(() => api.stopPiPedalPreview(), (busy) => setBusyModelId(busy ? (status?.preview?.modelId ?? -1) : null)),
     playSample: () => sample && sampleReady && void run(() => api.playPiPedalSample(sample), setSampleBusy),
     stopSample: () => void run(() => api.stopPiPedalSample(), setSampleBusy),
+    setControl: (symbol, value, commit) => {
+      const queue = controls.current.queue;
+      const last = queue.at(-1);
+      if (last && last.symbol === symbol && !last.commit) queue[queue.length - 1] = { symbol, value, commit };
+      else queue.push({ symbol, value, commit });
+      void sendControls();
+    },
   };
+}
+
+const NAM_KNOBS: { symbol: string; label: string; min: number; max: number; valueLabels?: Record<number, string> }[] = [
+  { symbol: 'inputGain', label: 'Input Gain', min: -40, max: 40 },
+  { symbol: 'outputGain', label: 'Output Gain', min: -40, max: 40 },
+  { symbol: 'gate', label: 'Noise Gate', min: -120, max: 0, valueLabels: { [-120]: 'Off' } },
+];
+
+/** The preview preset's Neural Amp Modeler levels, adjusted live in PiPedal and kept for the next capture. */
+function NamControls({ preview }: { preview: PiPedalPreviewState }) {
+  const values = preview.status?.namControls;
+  if (!values) return null;
+  return (
+    <div className="nam-controls">
+      <span className="nam-controls-title">
+        {preview.status?.namPlugin?.title ?? 'Neural Amp Modeler'}
+        <span className="muted"> in PiPedal</span>
+      </span>
+      <div className="nam-knobs">
+        {NAM_KNOBS.map((knob) => (
+          <Knob
+            key={knob.symbol}
+            label={knob.label}
+            min={knob.min}
+            max={knob.max}
+            units="dB"
+            valueLabels={knob.valueLabels}
+            value={values[knob.symbol] ?? knob.min}
+            onPreview={(value) => preview.setControl(knob.symbol, value, false)}
+            onCommit={(value) => preview.setControl(knob.symbol, value, true)}
+          />
+        ))}
+      </div>
+    </div>
+  );
 }
 
 function SourcePicker({ preview }: { preview: PiPedalPreviewState }) {
@@ -245,6 +315,7 @@ export function PiPedalBar({ preview, tone }: { preview: PiPedalPreviewState; to
       <span className={`dot ${active ? 'on' : ''}`} />
       <div className="pipedal-bar-body">{body}</div>
       {active && <CabNote gear={active.gear} cab={status?.cab} />}
+      {active && <NamControls preview={preview} />}
       {status?.reachable && <SourcePicker preview={preview} />}
       {error && <div className="alert small">{error}</div>}
     </div>

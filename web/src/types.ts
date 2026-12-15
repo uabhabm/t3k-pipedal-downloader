@@ -112,6 +112,8 @@ export interface PiPedalStatus {
   player?: { instanceId: number; enabled: boolean; beforeNam: boolean } | null;
   sample?: { name: string; playing: boolean } | null;
   cab?: { title: string; enabled: boolean; afterNam: boolean } | null;
+  /** Neural Amp Modeler controls of the preview preset by LV2 symbol (inputGain, outputGain, gate). */
+  namControls?: Record<string, number> | null;
   preview: {
     toneId: number;
     toneTitle: string;

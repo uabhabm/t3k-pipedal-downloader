@@ -301,6 +301,14 @@ app.post(
   }),
 );
 app.delete('/api/pipedal/sample', route(() => pipedal.stopSample()));
+app.post(
+  '/api/pipedal/control',
+  route(async (req) => {
+    const body = (req.body ?? {}) as { symbol?: unknown; value?: unknown; commit?: unknown };
+    const status = await pipedal.setNamControl(String(body.symbol ?? ''), Number(body.value), body.commit === true);
+    return status ?? { ok: true };
+  }),
+);
 
 app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'Not found' });

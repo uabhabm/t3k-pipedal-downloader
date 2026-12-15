@@ -21,6 +21,13 @@ const SAMPLE_NAME = /^\w[\w '.-]{0,80}$/;
 /** TooB File Player's file browser root, relative to PiPedal's upload directory. */
 const TRACKS_SUBDIR = path.join('shared', 'audio', 'Tracks', '.t3k-samples');
 
+/** TooB Neural Amp Modeler controls the app adjusts, with ranges and defaults from ToobAmp's plugin definition. */
+const NAM_CONTROLS: Record<string, { min: number; max: number; default: number }> = {
+  inputGain: { min: -40, max: 40, default: 0 },
+  outputGain: { min: -40, max: 40, default: 0 },
+  gate: { min: -120, max: 0, default: -120 },
+};
+
 /** TooB File Player's `state` output port (ProcessorState in ToobAmp's Lv2AudioFileProcessor). */
 const PlayerState = {
   Idle: 0,
@@ -39,6 +46,7 @@ interface PedalboardItem {
   pluginName?: string;
   title?: string;
   isEnabled?: boolean;
+  controlValues?: { key: string; value: number }[];
   /** Property URI to a JSON atom string; paths are stored relative to the upload directory. */
   pathProperties?: Record<string, string>;
   topChain?: PedalboardItem[];
@@ -214,6 +222,15 @@ function findCab(board: Pedalboard): { item: PedalboardItem; afterNam: boolean }
   return undefined;
 }
 
+function namControlValues(item: PedalboardItem): Record<string, number> {
+  return Object.fromEntries(
+    Object.entries(NAM_CONTROLS).map(([symbol, range]) => [
+      symbol,
+      item.controlValues?.find((c) => c.key === symbol)?.value ?? range.default,
+    ]),
+  );
+}
+
 export interface PreviewInfo {
   toneId: number;
   toneTitle: string;
@@ -238,6 +255,8 @@ export interface PiPedalStatus {
   /** The sample track loaded in that player by this app. */
   sample?: { name: string; playing: boolean } | null;
   cab?: { title: string; enabled: boolean; afterNam: boolean } | null;
+  /** Input gain, output gain and noise gate of the preview preset's Neural Amp Modeler, while a capture plays. */
+  namControls?: Record<string, number> | null;
   preview: PreviewInfo | null;
 }
 
@@ -367,6 +386,35 @@ export class PiPedalPreview {
         if (await this.inPreview(socket)) await this.stopSampleOn(socket, await socket.request<Pedalboard>('currentPedalboard'));
       });
       return this.statusUnlocked();
+    });
+  }
+
+  /**
+   * Sets an input gain, output gain or noise gate control of the preview preset's Neural Amp Modeler. Without
+   * `commit` only the sound changes, as while a knob is dragged; a commit also saves the preset, so the levels
+   * carry over to the next capture.
+   */
+  setNamControl(symbol: string, value: number, commit: boolean): Promise<PiPedalStatus | null> {
+    return this.serialize(async () => {
+      const range = Object.hasOwn(NAM_CONTROLS, symbol) ? NAM_CONTROLS[symbol] : undefined;
+      if (!range || !Number.isFinite(value)) throw new PiPedalError(`Unknown Neural Amp Modeler control "${symbol}".`);
+      await this.withSocket(async (socket) => {
+        if (!(await this.inPreview(socket))) {
+          throw new PiPedalError(`Press ▶ Rig on a model first. The knobs adjust the Neural Amp Modeler in PiPedal's "${PREVIEW_PRESET_NAME}" preset.`);
+        }
+        const nam = findNamPlugin(await socket.request<Pedalboard>('currentPedalboard'));
+        if (!nam) throw new PiPedalError(`PiPedal's "${PREVIEW_PRESET_NAME}" preset has no Neural Amp Modeler.`);
+        const body = { clientId: -1, instanceId: nam.instanceId, symbol, value: Math.min(range.max, Math.max(range.min, value)) };
+        if (commit) {
+          socket.send('setControl', body);
+          socket.send('saveCurrentPreset', null);
+        } else {
+          socket.send('previewControl', body);
+        }
+        // PiPedal handles a socket's messages in order, so this answer means the control has been applied.
+        await socket.request('getPresets');
+      });
+      return commit ? this.statusUnlocked() : null;
     });
   }
 
@@ -516,6 +564,7 @@ export class PiPedalPreview {
         cab: cab
           ? { title: cab.item.title || cab.item.pluginName || 'Cab IR', enabled: cab.item.isEnabled !== false, afterNam: cab.afterNam }
           : null,
+        namControls: this.active && item ? namControlValues(item) : null,
         preview: this.publicPreview(),
       };
     });
