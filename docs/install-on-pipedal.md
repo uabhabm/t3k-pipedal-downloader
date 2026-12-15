@@ -24,7 +24,7 @@ The downloader runs as a systemd service on the same machine as PiPedal, next to
     ```
 
 - **Internet access** on the PiPedal machine during installation (npm installs two small runtime packages, Express and ws) and while you use the app.
-- **ffmpeg**, only for ▶ Rig's sample tracks: `sudo apt install ffmpeg`. See [step 5](#5-pipedal-settings-for--rig-sample-tracks).
+- **ffmpeg** and a **PiPedal service setting**, only for ▶ Rig's sample tracks: `sudo apt install ffmpeg`, and `LimitNICE` as [step 5](#5-pipedal-settings-for--rig-sample-tracks) shows. The install script reminds you if either is missing.
 
 ## 2. Get a TONE3000 API key
 

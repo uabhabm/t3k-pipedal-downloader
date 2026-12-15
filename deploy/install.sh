@@ -63,3 +63,16 @@ SCHEME=$(node -e "try{const c=require('$CONFIG_DIR/config.json');console.log(c.t
 echo
 echo "Installed. Open $SCHEME://$(hostname).local:$PORT/ in a browser."
 echo "Logs: journalctl -u $SERVICE -f"
+
+# ▶ Rig's sample tracks play through PiPedal's TooB File Player, which needs both of these.
+if ! command -v ffmpeg >/dev/null; then
+  echo
+  echo "Note: ffmpeg is missing, so ▶ Rig can't play sample tracks. Install it: sudo apt install ffmpeg"
+fi
+if [[ "$(systemctl show -p LimitNICE --value pipedald 2>/dev/null)" != "40" ]]; then
+  echo
+  echo "Note: pipedald may not raise thread priorities, so ▶ Rig's sample tracks won't finish loading. Allow it:"
+  echo "  sudo mkdir -p /etc/systemd/system/pipedald.service.d"
+  echo "  printf '[Service]\\nLimitNICE=-20\\n' | sudo tee /etc/systemd/system/pipedald.service.d/nice.conf"
+  echo "  sudo systemctl daemon-reload && sudo systemctl restart pipedald"
+fi

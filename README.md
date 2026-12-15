@@ -19,20 +19,34 @@ Your TONE3000 sign-in stays on the PiPedal machine; the browser only talks to th
 
 ## Quick install
 
-On the PiPedal machine, with PiPedal 2.x and Node.js 18.17 or newer installed:
+On the PiPedal machine, with PiPedal 2.x installed:
 
-1. Download `t3k-downloader.tgz` from the [latest release](https://github.com/uabhabm/t3k-pipedal-downloader/releases/latest) and copy it to the PiPedal machine.
-2. Install it:
+1. Install Node.js (18.17 or newer) and ffmpeg. TooB File Player needs ffmpeg to play ▶ Rig's sample tracks:
+
+   ```bash
+   sudo apt install nodejs npm ffmpeg
+   ```
+
+2. Allow PiPedal's TooB File Player to raise its thread priority. Without this, sample tracks never finish loading:
+
+   ```bash
+   sudo mkdir -p /etc/systemd/system/pipedald.service.d
+   printf '[Service]\nLimitNICE=-20\n' | sudo tee /etc/systemd/system/pipedald.service.d/nice.conf
+   sudo systemctl daemon-reload && sudo systemctl restart pipedald
+   ```
+
+3. Download `t3k-downloader.tgz` from the [latest release](https://github.com/uabhabm/t3k-pipedal-downloader/releases/latest) and copy it to the PiPedal machine.
+4. Install it:
 
    ```bash
    tar -xzf t3k-downloader.tgz
    cd t3k-downloader && sudo bash deploy/install.sh
    ```
 
-3. Add your TONE3000 publishable key (`t3k_pub_…`, from [TONE3000 settings](https://www.tone3000.com/settings)) to `/etc/t3k-downloader/config.json`, then run `sudo systemctl restart t3k-downloader`.
-4. Open `https://<pipedal-host>.local:8095/`, accept the self-signed certificate and sign in with a TONE3000 sign-in code.
+5. Add your TONE3000 publishable key (`t3k_pub_…`, from [TONE3000 settings](https://www.tone3000.com/settings)) to `/etc/t3k-downloader/config.json`, then run `sudo systemctl restart t3k-downloader`.
+6. Open `https://<pipedal-host>.local:8095/`, accept the self-signed certificate and sign in with a TONE3000 sign-in code.
 
-The [install guide](docs/install-on-pipedal.md) covers each step, the two PiPedal settings ▶ Rig's sample tracks need, and building from source.
+ffmpeg and step 2 are only needed for ▶ Rig's sample tracks (**Rig input: Sample**); playing your guitar through a capture works without them. The [install guide](docs/install-on-pipedal.md) covers each step and building from source.
 
 ## Development
 
