@@ -4,7 +4,7 @@
 
 TONE3000-nedladdaren är en följeslagare till [PiPedal](https://github.com/rerdavies/pipedal). Från mobilen eller datorn hittar du NAM-captures på [TONE3000](https://www.tone3000.com), lyssnar på dem genom din egen PiPedal-rigg och installerar dem du gillar.
 
-Appen fungerar med vilken PiPedal-rigg som helst: alla ljudkort som PiPedal stöder, kopplade till en gitarrförstärkare, ett slutsteg, en fullregisterhögtalare eller hörlurar. Manualen använder en rigg som genomgående exempel, PiPedal på en HP EliteBook med en **Laney L5-Studio** som både ljudkort och förstärkare. Där exemplets inställningar dyker upp anpassar du dem efter ditt eget ljudkort och din förstärkning.
+Appen fungerar med vilken PiPedal-rigg som helst: alla ljudkort som PiPedal stöder, kopplade till en gitarrförstärkare, ett slutsteg, en fullregisterhögtalare eller hörlurar. Manualen använder en rigg som genomgående exempel, PiPedal på en HP EliteDesk-minidator med en **Laney IRT-Studio** (Ironheart Studio) som både ljudkort och förstärkare. Där exemplets inställningar dyker upp anpassar du dem efter ditt eget ljudkort och din förstärkning.
 
 Installationen beskrivs i [Install on PiPedal](install-on-pipedal.md) och den tekniska bakgrunden i [How it works](how-it-works.md), båda på engelska. Knappar och flikar heter samma sak här som i appen, alltså på engelska.
 
@@ -71,26 +71,38 @@ I PiPedals ljudinställningar väljer du ljudkortet, ingångskanalen gitarren si
 
 Varför valet av captures skiljer sig förklaras i [Kabinett eller inte](#6-kabinett-eller-inte).
 
-### 2.3 Exempel: Laney L5-Studio
+### 2.3 Exempel: Laney IRT-Studio
 
-I exempelriggen är Laney L5-Studio två saker på en gång: ett USB-ljudkort för PiPedal och rörförstärkaren som driver en högtalarkabinett. PiPedal får den rena gitarrsignalen över USB, kör den genom capturet och skickar tillbaka resultatet över USB. L5-Studions **Re-Amp Send** ger ut det som spelas upp, och en patchkabel leder det till **FX Return**, rakt in i slutsteget.
+I exempelriggen är ett Laney IRT-Studio-topp (Ironheart Studio) två saker på en gång: ett USB-ljudkort för PiPedal och rörförstärkaren som driver en Laney 1×12-kabinett. PiPedal körs på HP EliteDesk-minidatorn ovanpå förstärkaren och är ansluten via wifi, så att mobilappen når den från hela huset. En USB-MIDI-fotpedal på golvet, inkopplad i datorn, styr PiPedal via dess MIDI-bindningar.
+
+![Exempelriggen: PiPedals minidator på ett Laney IRT-Studio-topp och en 1×12-kabinett, med gitarren i frontingången och en USB-MIDI-fotpedal på golvet](images/rig-front.jpg)
+
+PiPedal får den rena gitarrsignalen över USB, kör den genom capturet och skickar tillbaka resultatet över USB. Förstärkarens **Re-Amp Send** ger ut det som spelas upp, och en kort patchkabel leder det till **FX Return**, rakt in i slutsteget. På baksidan:
+
+![IRT-Studions baksida: USB-kabeln i USB I/O, och den röd-vita patchkabeln från Re-Amp Send i USB-sektionen till Return i FX-loopsektionen](images/rig-back.jpg)
+
+- **USB I/O** (den svarta USB-kabeln) kopplar förstärkaren till PiPedal-datorn. Förstärkaren syns i Linux som ett vanligt USB-ljudkort (en Texas Instruments PCM2900C), så den behöver ingen drivrutin.
+- **Re-Amp Send** i USB-sektionen är där den röd-vita patchkabeln börjar. Den ger ut det PiPedal spelar upp över USB.
+- **Return** i FX-loopsektionen är patchkabelns andra ände. En kontakt här kopplar bort förstärkarens eget försteg, så högtalaren spelar bara PiPedals utsignal.
+- **Phones** har en källomkopplare, **USB / Amp**, för tyst övning i hörlurar.
+- **Loudspeaker** går till kabinettet. XLR-utgången **D.I.** används inte i den här riggen.
 
 ```mermaid
 flowchart LR
   G["Gitarr"] ==> IN
-  subgraph L5["Laney L5-Studio"]
-    IN["Frontingång<br/>HI eller LO"] ==> RAW["USB-kanal 1<br/>ren DI"]
+  subgraph IRT["Laney IRT-Studio"]
+    IN["Frontingång"] ==> RAW["USB-kanal 1<br/>ren DI"]
     IN -.-> PRE["Försteg<br/>tystas av kontakten i FX Return"]
     RS["Re-Amp Send"] ==>|"patchkabel"| FXR["FX Return<br/>FX-loopens omkopplare på −10 dBu"]
     FXR ==> PA["Slutsteg"]
   end
-  subgraph BOX["PiPedal-datorn (HP EliteBook)"]
+  subgraph BOX["PiPedal-datorn (HP EliteDesk-minidator)"]
     PP["PiPedal-preset<br/>TooB File Player → TooB Neural Amp Modeler"]
     DL["t3k-downloader"]
   end
   RAW ==>|"USB"| PP
   PP ==>|"USB-uppspelning"| RS
-  PA ==> CAB["Högtalarkabinett"]
+  PA ==> CAB["Laney 1×12-kabinett"]
   PH["Mobil eller dator<br/>appen"] -.->|"▶ Rig"| DL
   DL -.->|"laddar ner capturet"| T3K["TONE3000"]
   DL -.->|"laddar capturet"| PP
@@ -100,18 +112,19 @@ flowchart LR
 
 | Var | Inställning | Varför |
 | --- | --- | --- |
-| PiPedals ljudinställningar | Ljudenhet: Laney L5-Studio | Den är ljudkortet. |
-| PiPedals ljudinställningar | Ingång: **bara kanal 1** | USB-kanal 1 är den rena, obehandlade gitarren. Kanal 2 innehåller Laneyns eget förstärkarljud, vilket ger dubbel behandling eller rundgång. |
-| PiPedals ljudinställningar | Utgång: **båda kanalerna** | Re-Amp Send ger ut USB-uppspelningen, och med båda kanalerna spelar det ingen roll vilken sida den använder. |
-| L5-Studio | Re-Amp Send → **FX Return** med en patchkabel | En kontakt i FX Return tystar Laneyns försteg, så du hör capturet genom slutsteget enbart. |
-| L5-Studio | FX-loopens omkopplare på **−10 dBu**, inte Bypass | Bypass kopplar bort FX-loopen helt. −10 dBu ger den förstärkning som den instrumentnivå Re-Amp Send har behöver. Börja med låg volym. |
-| L5-Studio | Koppla aldrig Re-Amp Send till **frontingången** | Frontingången går till USB-kanal 1, så PiPedals utsignal skulle komma rakt tillbaka in: rundgång. |
-| L5-Studio (valfritt) | Phones Source: **USB** | Hör PiPedals utsignal i hörlurar när du övar tyst. |
+| PiPedals ljudinställningar | Ljudenhet: Laneyns USB-krets (Burr-Brown, `hw:CODEC`) | Den är ljudkortet. |
+| PiPedals ljudinställningar | Ingång: **bara kanal 1** (Left) | USB-kanal 1 är den rena, obehandlade gitarren. Kanal 2 (Right) innehåller förstärkarens eget bearbetade ljud, inklusive det som kommer in i FX Return, så lyssnar PiPedal på den tjuter riggen. |
+| PiPedals ljudinställningar | Utgång: **båda kanalerna** (Left och Right) | Re-Amp Send ger ut USB-uppspelningen, och med båda kanalerna spelar det ingen roll vilken sida den använder. |
+| PiPedals ljudinställningar | Buffert: **128 × 3** | Mindre buffertar knastrade på den här datorn. |
+| IRT-Studio | Re-Amp Send → **FX Return** med en patchkabel | En kontakt i FX Return tystar Laneyns försteg, så du hör capturet genom slutsteget enbart. |
+| IRT-Studio | FX-loopens omkopplare på **−10 dBu**, inte Bypass | Bypass kopplar bort FX-loopen helt. −10 dBu ger den förstärkning som den instrumentnivå Re-Amp Send har behöver. Börja med låg volym. |
+| IRT-Studio | Koppla aldrig Re-Amp Send till **frontingången** | Frontingången går till USB-kanal 1, så PiPedals utsignal skulle komma rakt tillbaka in: rundgång. |
+| IRT-Studio (valfritt) | Phones-källa: **USB** | Hör PiPedals utsignal i hörlurar när du övar tyst. |
 
 **Vad det betyder för valet av captures i exempelriggen:**
 
 - Högtalarkabinetten är på riktigt, så **amp only-captures** är det naturliga valet, och PiPedal behöver ingen kabinett-IR.
-- Captures av en hel förstärkare innehåller redan ett slutsteg, och via FX Return går de dessutom genom Laneyns slutsteg. På 5 W eller 0,5 W färgar det ljudet lite, vilket oftast går bra.
+- Captures av en hel förstärkare innehåller redan ett slutsteg, och via FX Return går de dessutom genom Laneyns slutsteg. Det färgar ljudet lite, vilket oftast går bra.
 - Med gitarren i frontingången kan ett pedal-capture inte läggas före Laneyns eget försteg utan rundgång. Kedja det i PiPedal i stället: först ett pedal-capture, sedan ett förstärkar-capture (två Neural Amp Modeler-block).
 
 ## 3. Öppna appen

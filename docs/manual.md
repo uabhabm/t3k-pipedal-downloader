@@ -4,7 +4,7 @@
 
 The TONE3000 downloader is a companion app for [PiPedal](https://github.com/rerdavies/pipedal). From your phone or PC you find NAM captures on [TONE3000](https://www.tone3000.com), hear them through your own PiPedal rig, and install the ones you like.
 
-The app works with any PiPedal rig: any audio interface PiPedal supports, into a guitar amp, a power amp, a full-range speaker or headphones. This manual uses one rig as a running example, PiPedal on an HP EliteBook with a **Laney L5-Studio** as both audio interface and amp. Where the example's settings appear, adapt them to your own interface and amplification.
+The app works with any PiPedal rig: any audio interface PiPedal supports, into a guitar amp, a power amp, a full-range speaker or headphones. This manual uses one rig as a running example, PiPedal on an HP EliteDesk mini PC with a **Laney IRT-Studio** (Ironheart Studio) as both audio interface and amp. Where the example's settings appear, adapt them to your own interface and amplification.
 
 For installation, see [Install on PiPedal](install-on-pipedal.md). For the technical background, see [How it works](how-it-works.md).
 
@@ -71,26 +71,38 @@ In PiPedal's audio settings, choose your audio interface, the input channel your
 
 Why the captures differ is explained in [Cab or no cab](#6-cab-or-no-cab).
 
-### 2.3 Example: Laney L5-Studio
+### 2.3 Example: Laney IRT-Studio
 
-In the example rig, the Laney L5-Studio is two things at once: a USB audio interface for PiPedal, and the tube amp that drives a speaker cabinet. PiPedal gets the raw guitar over USB, runs it through the capture, and sends the result back over USB. The L5-Studio's **Re-Amp Send** outputs that playback, and a patch cable takes it into the **FX Return**, straight into the power amp.
+In the example rig, a Laney IRT-Studio (Ironheart Studio) head is two things at once: a USB audio interface for PiPedal, and the tube amp that drives a Laney 1×12 cabinet. PiPedal runs on the HP EliteDesk mini PC on top of the amp, connected over Wi-Fi, so the phone app reaches it from anywhere in the house. A USB MIDI footswitch on the floor, plugged into the PC, controls PiPedal through its MIDI bindings.
+
+![The example rig: PiPedal's mini PC on a Laney IRT-Studio head and 1×12 cabinet, with the guitar in the front input and a USB MIDI footswitch on the floor](images/rig-front.jpg)
+
+PiPedal gets the raw guitar over USB, runs it through the capture, and sends the result back over USB. The amp's **Re-Amp Send** outputs that playback, and a short patch cable takes it into the **FX Return**, straight into the power amp. On the back panel:
+
+![The IRT-Studio's back panel: the USB cable in USB I/O, and the red and white patch cable from Re-Amp Send in the USB section to Return in the FX loop section](images/rig-back.jpg)
+
+- **USB I/O** (the black USB cable) connects the amp to the PiPedal PC. The amp shows up in Linux as a standard USB audio device (a Texas Instruments PCM2900C codec), so it needs no driver.
+- **Re-Amp Send** in the USB section is the start of the red and white patch cable. It carries what PiPedal plays back over USB.
+- **Return** in the FX loop section is the other end of the patch cable. A plug here cuts the amp's own preamp, so the speaker plays only PiPedal's output.
+- **Phones** has a **USB / Amp** source switch for quiet practice through headphones.
+- **Loudspeaker** goes to the cabinet. The **D.I.** XLR output is not used in this rig.
 
 ```mermaid
 flowchart LR
   G["Guitar"] ==> IN
-  subgraph L5["Laney L5-Studio"]
-    IN["Front input<br/>HI or LO"] ==> RAW["USB channel 1<br/>raw DI"]
+  subgraph IRT["Laney IRT-Studio"]
+    IN["Front input"] ==> RAW["USB channel 1<br/>raw DI"]
     IN -.-> PRE["Preamp<br/>muted by the FX Return plug"]
     RS["Re-Amp Send"] ==>|"patch cable"| FXR["FX Return<br/>FX loop switch at −10 dBu"]
     FXR ==> PA["Power amp"]
   end
-  subgraph BOX["PiPedal machine (HP EliteBook)"]
+  subgraph BOX["PiPedal machine (HP EliteDesk mini PC)"]
     PP["PiPedal preset<br/>TooB File Player → TooB Neural Amp Modeler"]
     DL["t3k-downloader"]
   end
   RAW ==>|"USB"| PP
   PP ==>|"USB playback"| RS
-  PA ==> CAB["Speaker cabinet"]
+  PA ==> CAB["Laney 1×12 cabinet"]
   PH["Phone or PC<br/>the app"] -.->|"▶ Rig"| DL
   DL -.->|"download the capture"| T3K["TONE3000"]
   DL -.->|"load the capture"| PP
@@ -100,18 +112,19 @@ flowchart LR
 
 | Where | Setting | Why |
 | --- | --- | --- |
-| PiPedal audio settings | Audio device: the Laney L5-Studio | It is the interface. |
-| PiPedal audio settings | Input: **channel 1 only** | USB channel 1 is the raw, untouched guitar. Channel 2 carries the Laney's own amp sound, which would double the processing or loop. |
-| PiPedal audio settings | Output: **both channels** | Re-Amp Send carries the USB playback; sending to both channels covers whichever side it uses. |
-| L5-Studio | Re-Amp Send → **FX Return** with a patch cable | A plug in FX Return mutes the Laney's preamp, so you hear the capture through the power amp only. |
-| L5-Studio | FX loop switch at **−10 dBu**, not Bypass | Bypass takes the FX loop out of the path. −10 dBu adds the gain the instrument-level Re-Amp Send needs. Start with the volume low. |
-| L5-Studio | Never patch Re-Amp Send into the **front input** | The front input feeds USB channel 1, so PiPedal's output would come straight back in: feedback. |
-| L5-Studio (optional) | Phones Source: **USB** | Hear PiPedal's output in headphones for quiet practice. |
+| PiPedal audio settings | Audio device: the Laney's USB codec (Burr-Brown, `hw:CODEC`) | It is the interface. |
+| PiPedal audio settings | Input: **channel 1 only** (Left) | USB channel 1 is the raw, untouched guitar. Channel 2 (Right) carries the amp's own processed sound, including what comes into FX Return, so listening to it makes the rig howl. |
+| PiPedal audio settings | Output: **both channels** (Left and Right) | Re-Amp Send carries the USB playback; sending to both channels covers whichever side it uses. |
+| PiPedal audio settings | Buffer: **128 × 3** | Smaller buffers crackled on this PC. |
+| IRT-Studio | Re-Amp Send → **FX Return** with a patch cable | A plug in FX Return mutes the Laney's preamp, so you hear the capture through the power amp only. |
+| IRT-Studio | FX loop switch at **−10 dBu**, not Bypass | Bypass takes the FX loop out of the path. −10 dBu adds the gain the instrument-level Re-Amp Send needs. Start with the volume low. |
+| IRT-Studio | Never patch Re-Amp Send into the **front input** | The front input feeds USB channel 1, so PiPedal's output would come straight back in: feedback. |
+| IRT-Studio (optional) | Phones source: **USB** | Hear PiPedal's output in headphones for quiet practice. |
 
 **What this means for captures in the example rig:**
 
 - The speaker cabinet is real, so **amp-only captures** are the natural choice, and PiPedal needs no cab IR.
-- Captures of a full amp already include a power amp, and through FX Return they also go through the Laney's power amp. At 5 W or 0.5 W this adds a little color, which is usually fine.
+- Captures of a full amp already include a power amp, and through FX Return they also go through the Laney's power amp. That adds a little color, which is usually fine.
 - With the guitar in the front input, a pedal capture can't go in front of the Laney's own preamp without looping. Chain it in PiPedal instead: a pedal capture first, then an amp capture (two Neural Amp Modeler blocks).
 
 ## 3. Opening the app
