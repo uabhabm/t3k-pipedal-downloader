@@ -14,7 +14,14 @@ import { calfIconFile } from './calfIcons.js';
 import { CuratedLibrary } from './curated.js';
 import { ToneBankLibrary } from './tonebank.js';
 import { Downloader } from './downloader.js';
-import { BACKING_MIDI_ACTIONS, PiPedalError, PiPedalPreview, type BackingTransport } from './pipedal.js';
+import {
+  BACKING_MIDI_ACTIONS,
+  PIPEDAL_INPUT_METER,
+  PIPEDAL_OUTPUT_METER,
+  PiPedalError,
+  PiPedalPreview,
+  type BackingTransport,
+} from './pipedal.js';
 import { MAX_GUITAR_IMAGE_BYTES, PlayRig } from './play.js';
 import { ToneGridGear } from './tonegridGear.js';
 import { ToneImages } from './toneImages.js';
@@ -550,8 +557,10 @@ type Body = Record<string, unknown>;
 const body = (req: Request) => (req.body ?? {}) as Body;
 
 app.get('/api/play', route(() => play.status()));
-// PiPedal's input (-2) and output (-3) peak levels as Server-Sent Events while the page listens.
+// The rig's input (the output of block `input`, else PiPedal's input) and PiPedal's output as Server-Sent Events.
 app.get('/api/play/meters', (req, res) => {
+  const requested = Number(req.query.input);
+  const input = Number.isInteger(requested) && requested !== PIPEDAL_OUTPUT_METER ? requested : PIPEDAL_INPUT_METER;
   res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
   res.flushHeaders();
   let stop: (() => void) | null = null;
@@ -567,12 +576,13 @@ app.get('/api/play/meters', (req, res) => {
   req.on('close', () => end());
   pipedal
     .openMeters(
+      input,
       (u) => {
         if (ended) return;
-        const input = u.instanceId === -2;
-        const meter = input
-          ? { id: 'in', stereo: u.isStereoInput, l: level(u.inputMaxValueL), r: level(u.inputMaxValueR) }
-          : { id: 'out', stereo: u.isStereoOutput, l: level(u.outputMaxValueL), r: level(u.outputMaxValueR) };
+        const meter =
+          u.instanceId === PIPEDAL_INPUT_METER
+            ? { id: 'in', stereo: u.isStereoInput, l: level(u.inputMaxValueL), r: level(u.inputMaxValueR) }
+            : { id: u.instanceId === input ? 'in' : 'out', stereo: u.isStereoOutput, l: level(u.outputMaxValueL), r: level(u.outputMaxValueR) };
         res.write(`data: ${JSON.stringify(meter)}\n\n`);
       },
       (e) => end(e),

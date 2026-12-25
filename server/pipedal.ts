@@ -114,6 +114,10 @@ export interface Pedalboard {
   nextInstanceId?: number;
 }
 
+/** PiPedal's VU instance ids for the pedalboard's own input and output. */
+export const PIPEDAL_INPUT_METER = -2;
+export const PIPEDAL_OUTPUT_METER = -3;
+
 /** PiPedal's `onVuUpdate`: a block's peak levels since the last update, linear (1 is full scale). */
 export interface VuUpdate {
   instanceId: number;
@@ -1321,17 +1325,17 @@ export class PiPedalPreview {
   }
 
   /**
-   * Watches the pedalboard's input and output levels on a socket of its own, outside the queue since it stays open.
-   * `onEnd` runs once if PiPedal closes the connection; the returned function stops watching.
+   * Watches a block's levels (`input`, or PiPedal's input) and the pedalboard's output on a socket of its own, outside
+   * the queue since it stays open. `onEnd` runs once if PiPedal closes the connection; the returned function stops.
    */
-  async openMeters(onUpdate: (update: VuUpdate) => void, onEnd: (e: Error) => void): Promise<() => void> {
+  async openMeters(input: number, onUpdate: (update: VuUpdate) => void, onEnd: (e: Error) => void): Promise<() => void> {
     const socket = await PiPedalSocket.open(this.config.pipedalUrl);
     let stopped = false;
     void socket.closed.then(() => {
       if (!stopped) onEnd(new PiPedalError('PiPedal closed the connection.'));
     });
     try {
-      const unwatch = await socket.watchVu([-2, -3], onUpdate);
+      const unwatch = await socket.watchVu([input, PIPEDAL_OUTPUT_METER], onUpdate);
       return () => {
         stopped = true;
         unwatch();

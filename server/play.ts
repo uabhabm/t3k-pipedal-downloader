@@ -12,6 +12,7 @@ import {
   NAM_MODEL_FILE_URI,
   NAM_PLUGIN_URI,
   OLD_PREVIEW_PRESET_NAME,
+  PIPEDAL_INPUT_METER,
   PLAYER_PLUGIN_URI,
   PREVIEW_PRESET_NAME,
   PiPedalError,
@@ -217,6 +218,11 @@ export interface PlayStatus {
   /** Where Stop returns to. */
   returnPreset: string | null;
   stages: PlayStage[];
+  /**
+   * The block whose output the IN meter shows: the sample File Player, which passes the guitar through or plays a
+   * sample; -2 (PiPedal's input) without one.
+   */
+  inputMeter: number;
   /** Every plugin PiPedal has, as its Add plugin list shows them, with where in the chain each can go. */
   effects: PlayEffect[];
   /** The Library preset loaded last, with what of it PiPedal can't play. */
@@ -546,6 +552,7 @@ export class PlayRig {
           presetChanged: index.presetChanged,
           returnPreset: info?.returnPreset ?? null,
           stages: board ? this.stages(board, plugins) : [],
+          inputMeter: (board && playLayout(board).sample?.instanceId) ?? PIPEDAL_INPUT_METER,
           effects: this.effects(plugins),
           loaded: board ? this.loaded : null,
           guitars: this.guitars(),
@@ -562,6 +569,7 @@ export class PlayRig {
         presetChanged: false,
         returnPreset: null,
         stages: [],
+        inputMeter: PIPEDAL_INPUT_METER,
         effects: [],
         loaded: null,
         guitars: this.guitars(),

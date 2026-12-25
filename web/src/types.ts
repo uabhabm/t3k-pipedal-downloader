@@ -268,6 +268,8 @@ export interface PlayStatus {
   presetChanged: boolean;
   returnPreset: string | null;
   stages: PlayStage[];
+  /** The block whose output the IN meter shows (the sample File Player), or -2 for PiPedal's input. */
+  inputMeter: number;
   /** Every plugin PiPedal has, as its Add plugin list shows them. */
   effects: PlayEffect[];
   loaded: { name: string; skipped: string[] } | null;
