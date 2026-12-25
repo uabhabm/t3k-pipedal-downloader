@@ -34,6 +34,8 @@ export interface AppConfig {
   curatedDir: string;
   /** ToneGrid installation to read the curated library from, when it isn't in a standard place. */
   toneGridDir: string;
+  /** Pictures of PiPedal plugins for the Play tab, listed by plugin URI in its `plugin-images.json`. */
+  pluginImagesDir: string;
   /** yt-dlp and ffmpeg, which fetch and cut YouTube backing tracks. */
   ytDlpPath: string;
   ffmpegPath: string;
@@ -103,6 +105,7 @@ export function loadConfig(): AppConfig {
     pipedalProxyHost: env('PIPEDAL_PROXY_HOST') ?? file.pipedalProxyHost ?? '127.0.0.1',
     curatedDir: resolveOptional(env('T3K_CURATED_DIR') ?? file.curatedDir),
     toneGridDir: resolveOptional(env('T3K_TONEGRID_DIR') ?? file.toneGridDir),
+    pluginImagesDir: path.resolve(env('T3K_PLUGIN_IMAGES_DIR') ?? file.pluginImagesDir ?? path.join(dataDir, 'plugin-images')),
     ytDlpPath: env('T3K_YTDLP') ?? file.ytDlpPath ?? 'yt-dlp',
     ffmpegPath: env('T3K_FFMPEG') ?? file.ffmpegPath ?? 'ffmpeg',
   };

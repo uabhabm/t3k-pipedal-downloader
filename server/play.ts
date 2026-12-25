@@ -31,6 +31,7 @@ import {
   type PluginInfo,
   type PresetIndex,
 } from './pipedal.js';
+import type { PluginImages } from './pluginImages.js';
 import type { RawBankPreset, ToneBankLibrary } from './tonebank.js';
 import type { ToneGridGear } from './tonegridGear.js';
 import type { ToneImages } from './toneImages.js';
@@ -66,6 +67,8 @@ export interface PlayEffect {
   /** PiPedal's type, e.g. "Distortion" or "Reverb (Stereo)". */
   type: string;
   icon: string;
+  /** The plugin's picture, if there is one (see PluginImages). */
+  image: string | null;
   /** After the amp, a Neural Amp Modeler would become the amp and a Cab IR the cabinet. */
   roles: ('pre' | 'post')[];
 }
@@ -99,6 +102,9 @@ interface UiControl {
 interface UiPlugin {
   uri: string;
   name: string;
+  minorVersion?: number;
+  microVersion?: number;
+  modGui?: unknown;
   plugin_type?: string;
   plugin_display_type?: string;
   audio_outputs?: number;
@@ -183,7 +189,7 @@ export interface PlayStage {
   enabled: boolean;
   title: string;
   subtitle: string | null;
-  /** Artwork URL: the amp's or pedal's ToneGrid picture, or the cabinet's. */
+  /** Artwork URL: the amp's or pedal's ToneGrid picture, the cabinet's, or the plugin's. */
   image: string | null;
   /** The icon PiPedal shows for the plugin's type. */
   icon: string;
@@ -499,6 +505,7 @@ export class PlayRig {
     private readonly tonebank: ToneBankLibrary,
     private readonly models: PreviewCache,
     private readonly toneImages: ToneImages,
+    private readonly pluginImages: PluginImages,
   ) {}
 
   private get namDir(): string {
@@ -942,6 +949,7 @@ export class PlayRig {
           label: p.name,
           type: (p.audio_outputs ?? 0) > 1 ? `${type} (Stereo)` : type,
           icon: this.iconUrl(p),
+          image: this.pluginImages.url(p),
           roles: p.uri === NAM_PLUGIN_URI || p.uri === CAB_IR_URI ? ['pre' as const] : ['pre' as const, 'post' as const],
         };
       })
@@ -1502,7 +1510,7 @@ export class PlayRig {
         PLAY_EFFECTS.find((e) => e.uri === item.uri)?.label ??
         pluginName.replace(/^TooB\s+/i, ''),
       subtitle: null,
-      image: null,
+      image: plugin ? this.pluginImages.url(plugin) : null,
       icon: this.iconUrl(plugin),
       pedal: null,
       curatedModelId: null,

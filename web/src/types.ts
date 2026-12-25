@@ -253,6 +253,8 @@ export interface PlayEffect {
   /** PiPedal's type, e.g. "Distortion" or "Reverb (Stereo)". */
   type: string;
   icon: string;
+  /** The plugin's picture: the player's own or its MOD GUI thumbnail. Such plugins are shown in a grid. */
+  image: string | null;
   /** Where in the chain it can go: a Neural Amp Modeler or Cab IR only before the amp. */
   roles: ('pre' | 'post')[];
 }

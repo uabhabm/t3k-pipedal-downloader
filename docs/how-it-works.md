@@ -161,6 +161,16 @@ The **Play** tab edits the TONE3000 Play preset as a rig. `server/play.ts` reads
 
 `server/tonegridGear.ts` reads ToneGrid's `PLAY/Pedals/*/module.json` for its NAM pedals (each capture with label, file and SHA-256, and the pedal's picture) and `PLAY/Cabinets/catalog.json` for its cabinet IRs and the IR it recommends for each amp.
 
+### Plugin pictures
+
+PiPedal plugins with a picture are shown in a grid like the ToneGrid pedals when adding a block, and with the picture on their card; the rest are listed with PiPedal's type icon. `server/pluginImages.ts` takes the picture from `pluginImagesDir` (`<dataDir>/plugin-images`, so `/var/lib/t3k-downloader/plugin-images` when installed), where `plugin-images.json` maps plugin URIs to PNG, JPEG, WebP or SVG files in the same folder:
+
+```json
+{ "https://dusk-audio.github.io/plugins/tape-echo": "tape-echo-2.png" }
+```
+
+The file is read again when it changes, so adding a picture needs no restart. A plugin that isn't listed but has a MOD GUI shows its `modgui:thumbnail`, fetched from PiPedal's `/resources/_/thumbnail?ns=<uri>`. Pictures are served at `/api/play/plugins/<id>/image`, where the id is the plugin URI in base64url. The grid shows a picture up to 72 pixels high, so an upright picture (a pedal's face, or a section of a wide panel) works best.
+
 Loading a Library preset maps the ToneGrid rig to the Play preset:
 
 | ToneGrid | Play preset |

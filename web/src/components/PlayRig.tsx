@@ -821,6 +821,8 @@ function AddPanel({
   const plugins = allowed.filter(
     (e) => (!type || e.type.replace(/ \(Stereo\)$/, '') === type) && (!q || e.label.toLowerCase().includes(q) || e.type.toLowerCase().includes(q)),
   );
+  const pictured = plugins.filter((e): e is PlayEffect & { image: string } => e.image !== null);
+  const listed = plugins.filter((e) => !e.image);
   const pedals = role === 'pre' && !type ? (gear?.pedals ?? []).filter((p) => !q || p.name.toLowerCase().includes(q) || p.family?.toLowerCase().includes(q)) : [];
   return (
     <div className="play-panel">
@@ -860,11 +862,20 @@ function AddPanel({
       <div className="muted small">
         PiPedal plugins ({plugins.length}){role === 'post' && ' · Neural Amp Modeler and Cab IR go before the amp'}
       </div>
-      {plugins.length === 0 ? (
-        <div className="muted small">No plugins match.</div>
-      ) : (
+      {plugins.length === 0 && <div className="muted small">No plugins match.</div>}
+      {pictured.length > 0 && (
+        <div className="play-pick-grid">
+          {pictured.map((effect) => (
+            <button key={effect.uri} className="play-pick" disabled={busy !== null} onClick={() => onAdd({ uri: effect.uri })} title={`${effect.type} · ${effect.uri}`}>
+              <img src={effect.image} alt="" loading="lazy" />
+              <span>{effect.label}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {listed.length > 0 && (
         <div className="play-plugin-list">
-          {plugins.map((effect) => {
+          {listed.map((effect) => {
             const mask = `url(${effect.icon})`;
             return (
               <button key={effect.uri} className="play-plugin" disabled={busy !== null} onClick={() => onAdd({ uri: effect.uri })} title={effect.uri}>

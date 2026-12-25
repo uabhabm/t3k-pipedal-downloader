@@ -79,6 +79,7 @@ Settings come from environment variables or a JSON file (`config.json` in the wo
 | `pipedalProxyPort` / `pipedalProxyHost` | `PIPEDAL_PROXY_PORT` / `PIPEDAL_PROXY_HOST` | `8096` / `127.0.0.1` (port `0` disables the PiPedal UI proxy) |
 | `toneGridDir` | `T3K_TONEGRID_DIR` | Empty: ToneGrid is looked for in `/usr/local/lib/vst3`, `/usr/lib/vst3`, `/usr/lib/tonegrid`, `/opt/tonegrid` and `~/.vst3` (its amps fill the Curated amps tab; see [Install on PiPedal](docs/install-on-pipedal.md#curated-amp-library)) |
 | `curatedDir` | `T3K_CURATED_DIR` | Empty: use ToneGrid's amps (or `./jam/PLAY/Amps` in development). Set it to use your own amp library folder instead |
+| `pluginImagesDir` | `T3K_PLUGIN_IMAGES_DIR` | `<dataDir>/plugin-images`: pictures of PiPedal plugins for the Play tab (see [How it works](docs/how-it-works.md#plugin-pictures)) |
 | `ytDlpPath` / `ffmpegPath` | `T3K_YTDLP` / `T3K_FFMPEG` | `yt-dlp` / `ffmpeg` on the `PATH` (for the Backing tracks tab, and ffmpeg for the Record tab; see [Install on PiPedal](docs/install-on-pipedal.md#backing-tracks)) |
 
 ## Security

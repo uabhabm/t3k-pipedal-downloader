@@ -18,6 +18,7 @@ import { MAX_GUITAR_IMAGE_BYTES, PlayRig } from './play.js';
 import { ToneGridGear } from './tonegridGear.js';
 import { ToneImages } from './toneImages.js';
 import { startPipedalProxy } from './pipedalProxy.js';
+import { PluginImages } from './pluginImages.js';
 import { RECORD_MIDI_ACTIONS, Recorder, type GuitarIndex, type MixTarget } from './recorder.js';
 import { NotSignedInError, T3kClient, T3kError } from './t3kClient.js';
 
@@ -37,7 +38,8 @@ const tonebank = new ToneBankLibrary(config, curated);
 const backing = new BackingLibrary(config);
 const gear = new ToneGridGear(config);
 const toneImages = new ToneImages(config, client);
-const play = new PlayRig(config, pipedal, gear, curated, tonebank, previewCache, toneImages);
+const pluginImages = new PluginImages(config);
+const play = new PlayRig(config, pipedal, gear, curated, tonebank, previewCache, toneImages, pluginImages);
 const recorder = new Recorder(config, backing, play);
 recorder.startMidi();
 
@@ -608,6 +610,17 @@ const sendImage = (file: string | null, res: Response) => {
 app.get('/api/play/pedals/:id/image', route((req, res) => sendImage(gear.pedalImage(String(req.params.id)), res)));
 app.get('/api/play/cabinets/:id/image', route((req, res) => sendImage(gear.cabinetImage(String(req.params.id)), res)));
 app.get('/api/play/tone-images/:toneId', route((req, res) => sendImage(toneImages.file(Number(req.params.toneId)), res)));
+app.get(
+  '/api/play/plugins/:id/image',
+  route(async (req, res) => {
+    const image = await pluginImages.image(String(req.params.id));
+    if (!image || 'file' in image) {
+      sendImage(image?.file ?? null, res);
+      return;
+    }
+    res.set('Cache-Control', 'public, max-age=86400').type(image.type).send(image.data);
+  }),
+);
 app.get(
   '/api/play/icons/:name',
   route(async (req, res) => {
