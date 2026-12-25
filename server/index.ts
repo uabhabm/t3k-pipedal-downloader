@@ -10,6 +10,7 @@ import { AudioSearch } from './audioSearch.js';
 import { AuthManager } from './auth.js';
 import { loadConfig } from './config.js';
 import { BackingLibrary } from './backing.js';
+import { calfIconFile } from './calfIcons.js';
 import { CuratedLibrary } from './curated.js';
 import { ToneBankLibrary } from './tonebank.js';
 import { Downloader } from './downloader.js';
@@ -621,6 +622,7 @@ app.get(
     res.set('Cache-Control', 'public, max-age=86400').type(image.type).send(image.data);
   }),
 );
+app.get('/api/play/icons/calf/:category', route((req, res) => sendImage(calfIconFile(String(req.params.category)), res)));
 app.get(
   '/api/play/icons/:name',
   route(async (req, res) => {

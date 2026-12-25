@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { PreviewCache } from './audition.js';
 import { run } from './backing.js';
+import { calfIconUrl } from './calfIcons.js';
 import type { AppConfig } from './config.js';
 import type { CuratedLibrary } from './curated.js';
 import {
@@ -1582,7 +1583,7 @@ export class PlayRig {
   }
 
   private iconUrl(plugin: UiPlugin | undefined): string {
-    return `/api/play/icons/${PLUGIN_TYPE_ICONS[plugin?.plugin_type ?? ''] ?? 'fx_plugin.svg'}`;
+    return (plugin && calfIconUrl(plugin.uri)) ?? `/api/play/icons/${PLUGIN_TYPE_ICONS[plugin?.plugin_type ?? ''] ?? 'fx_plugin.svg'}`;
   }
 
   private controls(item: PedalboardItem, plugin: UiPlugin | undefined): PlayControl[] {

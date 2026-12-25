@@ -171,6 +171,8 @@ PiPedal plugins with a picture are shown in a grid like the ToneGrid pedals when
 
 The file is read again when it changes, so adding a picture needs no restart. A plugin that isn't listed but has a MOD GUI shows its `modgui:thumbnail`, fetched from PiPedal's `/resources/_/thumbnail?ns=<uri>`. Pictures are served at `/api/play/plugins/<id>/image`, where the id is the plugin URI in base64url. The grid shows a picture up to 72 pixels high, so an upright picture (a pedal's face, or a section of a wide panel) works best.
 
+Calf plugins are listed with the category icons of Calf's manual (`/usr/share/doc/calf/images/icons`: synthesizer, modulation, delay, dynamics, filters, distortion and tools) instead of PiPedal's type icons, with each plugin in the category the manual gives it. `server/calfIcons.ts` holds that list and serves the icons at `/api/play/icons/calf/<category>`. Without the manual they keep PiPedal's icons.
+
 Loading a Library preset maps the ToneGrid rig to the Play preset:
 
 | ToneGrid | Play preset |
