@@ -258,11 +258,11 @@ export function PlayRig({ visible, onChangeAmp, onChangeCabinet, onOpenLibrary }
               ...byRole('amp').map(card),
               ...byRole('post').map(card),
               addButton('post'),
-              ...byRole('cab').map(card),
               <VuMeter key="meter-out" id="out" label="OUT" feed={meters} />,
+              ...byRole('cab').map(card),
             ].flatMap((node, i) => {
-              // The wire passes straight through the add buttons and the IN meter; its arrow points only at blocks.
-              const through = String(node.key).startsWith('add-') || node.key === 'meter-in';
+              // The wire passes straight through the add buttons and the meters; its arrow points only at blocks.
+              const through = String(node.key).startsWith('add-') || String(node.key).startsWith('meter-');
               return i === 0 ? [node] : [<span key={`wire${i}`} className={`play-wire ${through ? 'through' : ''}`} aria-hidden="true" />, node];
             })}
           </div>
