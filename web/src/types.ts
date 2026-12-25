@@ -340,6 +340,14 @@ export interface MyTone {
   blocks: ToneBlock[];
 }
 
+/** A preset in PiPedal's current bank that wasn't saved from Play; loading it switches PiPedal to it. */
+export interface PipedalPreset {
+  instanceId: number;
+  name: string;
+  amp: MyTone['amp'] | null;
+  blocks: ToneBlock[];
+}
+
 /** The pedalboard a recording's guitar plays through: "play" (the Play rig) or a saved pedalboard's id. */
 export interface RecordBoardInfo {
   id: string;

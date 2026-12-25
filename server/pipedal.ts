@@ -25,7 +25,7 @@ export const GUITAR_TRACK_NAME = /^di-[a-z0-9]{1,20}-(neck|middle|bridge|bridge-
 /** The Play tab's preset, which ▶ Rig loads captures into. */
 export const PREVIEW_PRESET_NAME = 'TONE3000 Play';
 /** Its name before the Play tab; renamed on first use. */
-const OLD_PREVIEW_PRESET_NAME = 'TONE3000 Preview';
+export const OLD_PREVIEW_PRESET_NAME = 'TONE3000 Preview';
 export const RECORD_PRESET_NAME = 'TONE3000 Record';
 const PREVIEW_SUBDIR = '.t3k-preview';
 const MAX_PREVIEW_FILES = 20;
@@ -693,6 +693,21 @@ export class PiPedalPreview {
   openPlay(): Promise<PiPedalStatus> {
     return this.serialize(async () => {
       await this.withSocket((socket) => this.enterPreview(socket));
+      return this.statusUnlocked();
+    });
+  }
+
+  /** Loads one of the presets in PiPedal's current bank, as choosing it in PiPedal would. */
+  loadPreset(instanceId: number): Promise<PiPedalStatus> {
+    return this.serialize(async () => {
+      await this.withSocket(async (socket) => {
+        const index = await socket.request<PresetIndex>('getPresets');
+        const preset = index.presets.find((p) => p.instanceId === instanceId);
+        if (!preset) throw new PiPedalError("That preset is no longer in PiPedal's current bank.");
+        if (index.selectedInstanceId === instanceId) return;
+        await leaveCurrentPreset(socket, index, `loading "${preset.name}"`);
+        await selectPreset(socket, instanceId);
+      });
       return this.statusUnlocked();
     });
   }

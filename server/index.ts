@@ -600,6 +600,8 @@ app.post('/api/play/cab-ir', route(async (req) => (await play.setCabinet(String(
 app.get('/api/play/tones', route(() => play.myTones()));
 app.post('/api/play/tones/:id/load', route(async (req) => (await play.loadMyTone(String(req.params.id)), play.status())));
 app.delete('/api/play/tones/:id', route(async (req) => (play.removeMyTone(String(req.params.id)), play.myTones())));
+app.get('/api/play/presets', route(() => play.pipedalPresets()));
+app.post('/api/play/presets/:id/load', route((req) => pipedal.loadPreset(Number(req.params.id))));
 const sendImage = (file: string | null, res: Response) => {
   if (!file) {
     res.status(404).json({ error: 'No picture.' });

@@ -11,6 +11,7 @@ import {
   GUITAR_TRACK_NAME,
   NAM_MODEL_FILE_URI,
   NAM_PLUGIN_URI,
+  OLD_PREVIEW_PRESET_NAME,
   PLAYER_PLUGIN_URI,
   PREVIEW_PRESET_NAME,
   PiPedalError,
@@ -335,7 +336,21 @@ export interface MyTone {
   blocks: ToneBlock[];
 }
 
+/** A preset in PiPedal's current bank that wasn't saved from Play, listed under Pedalboards to load in PiPedal. */
+export interface PipedalPreset {
+  instanceId: number;
+  name: string;
+  /** The preset's last Neural Amp Modeler, if it has one. */
+  amp: MyTone['amp'] | null;
+  blocks: ToneBlock[];
+}
+
 type ToneLayout = { pre: PedalboardItem[]; amp: PedalboardItem | null; post: PedalboardItem[]; cab: PedalboardItem | null };
+
+type SavedBank = { key: string; selectedPreset?: number; presets: { id?: number; board: Pedalboard }[] };
+
+/** PiPedal's split and empty slots, which hold no plugin. */
+const PEDALBOARD_SLOT_URI = 'uri://two-play/pipedal/pedalboard#';
 
 interface StoredTone extends Omit<MyTone, 'blocks'> {
   blocks?: ToneBlock[];
@@ -1373,36 +1388,74 @@ export class PlayRig {
     return tone ? { id, name: tone.name, amp: tone.amp, stages: tone.stages, items: layoutItems(tone.layout) } : null;
   }
 
+  private bank: SavedBank | null = null;
   private savedPlay: { key: string; board: Pedalboard | null } | null = null;
   /** The Play preset PiPedal had selected last, when a bank has more than one of that name. */
   private playPresetId: number | null = null;
 
-  /**
-   * The Play preset as PiPedal last saved it in its current bank (bank files sit next to its upload folder): the
-   * selected one, else the one selected last, else the first, which is the one Play switches to.
-   */
-  private savedPlayBoard(): Pedalboard | null {
+  /** PiPedal's current bank as it last saved it (bank files sit next to its upload folder). */
+  private currentBank(): SavedBank | null {
     const dir = path.join(path.dirname(this.config.uploadsDir), 'presets');
-    let file: string;
-    let key: string;
     try {
       const index = JSON.parse(fs.readFileSync(path.join(dir, 'index.banks'), 'utf8')) as { selectedBank?: number; entries?: { instanceId: number; name: string }[] };
       const name = index.entries?.find((e) => e.instanceId === index.selectedBank)?.name;
       if (!name) return null;
-      file = path.join(dir, `${name.replace(/ /g, '+')}.bank`);
+      let file = path.join(dir, `${name.replace(/ /g, '+')}.bank`);
       if (!fs.existsSync(file)) {
         const named = (f: string) => (JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')) as { name?: string }).name === name;
         file = path.join(dir, fs.readdirSync(dir).find((f) => f.endsWith('.bank') && named(f)) ?? '');
       }
-      key = `${file}:${fs.statSync(file).mtimeMs}`;
+      const key = `${file}:${fs.statSync(file).mtimeMs}`;
+      if (this.bank?.key === key) return this.bank;
+      const raw = JSON.parse(fs.readFileSync(file, 'utf8')) as { selectedPreset?: number; presets?: ({ instanceId?: number; preset?: Pedalboard } & Pedalboard)[] };
+      this.bank = { key, selectedPreset: raw.selectedPreset, presets: (raw.presets ?? []).map((p) => ({ id: p.instanceId, board: p.preset ?? p })) };
+      return this.bank;
     } catch {
+      // Not a bank this app can read.
       return null;
     }
+  }
+
+  /** The presets in PiPedal's current bank other than this app's own and those saved from Play (listed as pedalboards). */
+  async pipedalPresets(): Promise<PipedalPreset[]> {
+    const bank = this.currentBank();
+    if (!bank) return [];
+    const plugins = await this.pipedal.readPlay((socket) => this.pluginList(socket)).catch(() => this.plugins?.list ?? []);
+    const saved = new Set(this.storedTones().map((t) => t.name));
+    const own = [PREVIEW_PRESET_NAME, OLD_PREVIEW_PRESET_NAME, RECORD_PRESET_NAME];
+    return bank.presets
+      .filter((p): p is { id: number; board: Pedalboard } => p.id !== undefined && !own.includes(p.board.name) && !saved.has(p.board.name))
+      .map(({ id, board }) => {
+        const blocks = this.presetBlocks(board, plugins);
+        const amp = blocks.find((b) => b.role === 'amp');
+        return { instanceId: id, name: board.name, amp: amp ? { title: amp.title, subtitle: amp.subtitle, image: amp.image } : null, blocks };
+      });
+  }
+
+  /** A preset's blocks in signal order: the last Neural Amp Modeler is the amp, Cab IRs are cabinets. */
+  private presetBlocks(board: Pedalboard, plugins: UiPlugin[]): ToneBlock[] {
+    const items = [...walk(board.items ?? [])].filter((item) => !item.uri.startsWith(PEDALBOARD_SLOT_URI));
+    const amp = items.filter((item) => item.uri === NAM_PLUGIN_URI).at(-1);
+    const at = amp ? items.indexOf(amp) : items.length;
+    return items.map((item, i) => {
+      const role: PlayRole = item === amp ? 'amp' : item.uri === CAB_IR_URI ? 'cab' : i < at ? 'pre' : 'post';
+      const stage = this.stage(item, role, plugins.find((p) => p.uri === item.uri));
+      return { role, title: stage.title, subtitle: stage.subtitle, image: stage.image, icon: stage.icon, enabled: stage.enabled };
+    });
+  }
+
+  /**
+   * The Play preset as PiPedal last saved it in its current bank: the selected one, else the one selected last, else
+   * the first, which is the one Play switches to.
+   */
+  private savedPlayBoard(): Pedalboard | null {
+    const bank = this.currentBank();
+    if (!bank) return null;
+    const { key } = bank;
     if (this.savedPlay?.key === key) return this.savedPlay.board;
     let board: Pedalboard | null = null;
     try {
-      const bank = JSON.parse(fs.readFileSync(file, 'utf8')) as { selectedPreset?: number; presets?: ({ instanceId?: number; preset?: Pedalboard } & Pedalboard)[] };
-      const plays = (bank.presets ?? []).map((p) => ({ id: p.instanceId, board: p.preset ?? p })).filter((p) => p.board.name === PREVIEW_PRESET_NAME);
+      const plays = bank.presets.filter((p) => p.board.name === PREVIEW_PRESET_NAME);
       const lastFile = path.join(this.config.dataDir, 'play-preset.json');
       if (this.playPresetId === null) {
         try {
@@ -1418,7 +1471,7 @@ export class PlayRig {
       }
       board = (selected ?? plays.find((p) => p.id === this.playPresetId) ?? plays[0])?.board ?? null;
     } catch {
-      // Not a bank this app can read.
+      // play-preset.json couldn't be written.
     }
     this.savedPlay = { key, board };
     return board;

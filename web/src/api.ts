@@ -17,6 +17,7 @@ import type {
   MyTone,
   Paginated,
   PiPedalStatus,
+  PipedalPreset,
   PlayStatus,
   PublicUser,
   RecordMidiAction,
@@ -210,6 +211,8 @@ export const api = {
   myTones: () => call<MyTone[]>('/api/play/tones'),
   loadMyTone: (id: string) => post<PlayStatus>(`/api/play/tones/${encodeURIComponent(id)}/load`, {}),
   removeMyTone: (id: string) => call<MyTone[]>(`/api/play/tones/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  pipedalPresets: () => call<PipedalPreset[]>('/api/play/presets'),
+  loadPipedalPreset: (instanceId: number) => post<PiPedalStatus>(`/api/play/presets/${instanceId}/load`, {}),
   addGuitar: (image: Blob) => call<PlayStatus>('/api/play/guitars', { method: 'POST', body: image, headers: { 'Content-Type': image.type } }),
   setOwnCabinet: (title: string, subtitle: string) =>
     call<PlayStatus>('/api/play/cabinet', { method: 'PUT', body: JSON.stringify({ title, subtitle }) }),

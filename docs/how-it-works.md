@@ -186,6 +186,8 @@ Loading a Library preset maps the ToneGrid rig to the Play preset:
 
 **Save as preset…** copies the preview captures the rig uses to `NeuralAmpModels/.t3k-play/saved/`, points the blocks at the copies, and calls PiPedal's `saveCurrentPresetAs` in the current bank after the current preset. PiPedal stays on TONE3000 Play.
 
+The **Pedalboards** tab lists those saved rigs, and under **PiPedal presets** the other presets in PiPedal's current bank, read from its saved bank file: not this app's own presets, nor those with the name of a saved rig. Their blocks are shown in signal order, with the last Neural Amp Modeler as the amp. **Load in PiPedal** switches PiPedal to the preset with `loadPreset`, unless the loaded preset has unsaved changes; the Play rig doesn't change.
+
 ## Backing tracks
 
 The **Backing tracks** tab keeps a collection of YouTube backing tracks on the server and plays them through the preview preset's second File Player, after the Neural Amp Modeler. TooB File Player outputs its input plus its file, each with its own level, so the second player passes the amp sound through and adds the backing track unprocessed.

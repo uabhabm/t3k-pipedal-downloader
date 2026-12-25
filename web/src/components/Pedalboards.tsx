@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { api } from '../api.ts';
-import type { MyTone, PlayRole, ToneBlock } from '../types.ts';
+import type { MyTone, PipedalPreset, PlayRole, ToneBlock } from '../types.ts';
 
 /** Picking a pedalboard for a recording's guitar instead of loading it into Play. */
 export interface BoardPick {
@@ -48,6 +48,8 @@ export function Pedalboards({ visible, onOpenPlay, pickFor, onReturn }: Props) {
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [presets, setPresets] = useState<PipedalPreset[]>([]);
+  const [loadedPreset, setLoadedPreset] = useState<number | null>(null);
   const picking = pickFor !== undefined;
 
   useEffect(() => {
@@ -58,6 +60,7 @@ export function Pedalboards({ visible, onOpenPlay, pickFor, onReturn }: Props) {
       setError(e.message);
     });
     if (picking) playBoard().then(setPlay).catch(() => setPlay(null));
+    else api.pipedalPresets().then(setPresets).catch(() => setPresets([]));
   }, [visible, picking]);
 
   if (!visible) return null;
@@ -89,7 +92,12 @@ export function Pedalboards({ visible, onOpenPlay, pickFor, onReturn }: Props) {
     await run(board.id, async () => setBoards(await api.removeMyTone(board.id)));
   };
 
+  const loadPreset = async (preset: PipedalPreset) => {
+    if (await run(`pp-${preset.instanceId}`, () => api.loadPipedalPreset(preset.instanceId))) setLoadedPreset(preset.instanceId);
+  };
+
   const saved = (boards ?? []).filter((b) => matches(query, b.name, b.amp.title, b.amp.subtitle, b.cabinet, ...b.stages));
+  const shownPresets = presets.filter((p) => matches(query, p.name, ...p.blocks.flatMap((b) => [b.title, b.subtitle])));
   const shown = pickFor && play ? [play, ...saved] : saved;
 
   return (
@@ -129,38 +137,18 @@ export function Pedalboards({ visible, onOpenPlay, pickFor, onReturn }: Props) {
           const open = openId === board.id;
           const current = pickFor?.currentId === board.id;
           return (
-            <article key={board.id} className={`pb-card ${open ? 'open' : ''} ${current ? 'current' : ''}`}>
-              <button className="pb-face" aria-expanded={open} onClick={() => setOpenId(open ? null : board.id)} title={open ? 'Hide details' : 'Show details'}>
-                <span className="pb-amp">{board.amp.image ? <img src={board.amp.image} alt="" loading="lazy" /> : <span>NAM</span>}</span>
-                <span className="pb-text">
-                  <strong>{board.name}</strong>
-                  <span className="muted small">{board.amp.subtitle ? `${board.amp.title} · ${board.amp.subtitle}` : board.amp.title}</span>
-                  {board.savedAt > 0 && <span className="muted small">Saved {new Date(board.savedAt).toLocaleDateString()}</span>}
-                  {current && <span className="chip">In use</span>}
-                </span>
-                <span className="pb-strip" aria-hidden="true">
-                  {board.blocks.map((block, i) => (
-                    <BlockThumb key={i} block={block} />
-                  ))}
-                </span>
-              </button>
-              {open && (
-                <ol className="pb-blocks">
-                  {board.blocks.map((block, i) => (
-                    <li key={i} className={block.enabled ? '' : 'off'}>
-                      <BlockThumb block={block} />
-                      <span className="pb-block-text">
-                        <span className="muted small">{ROLE_LABELS[block.role]}</span>
-                        <strong>{block.title}</strong>
-                        {block.subtitle && <span className="muted small">{block.subtitle}</span>}
-                      </span>
-                      {!block.enabled && <span className="chip">Off</span>}
-                    </li>
-                  ))}
-                </ol>
-              )}
-              <div className="pb-actions">
-                {pickFor ? (
+            <BoardCard
+              key={board.id}
+              name={board.name}
+              amp={board.amp}
+              note={board.savedAt > 0 ? `Saved ${new Date(board.savedAt).toLocaleDateString()}` : null}
+              chip={current ? 'In use' : null}
+              blocks={board.blocks}
+              open={open}
+              current={current}
+              onToggle={() => setOpenId(open ? null : board.id)}
+              action={
+                pickFor ? (
                   <button className="btn small primary" disabled={busy !== null || current} onClick={() => void use(board)}>
                     {busy === board.id ? '…' : current ? 'In use' : `Use for ${pickFor.label}`}
                   </button>
@@ -168,21 +156,118 @@ export function Pedalboards({ visible, onOpenPlay, pickFor, onReturn }: Props) {
                   <button className="btn small primary" disabled={busy !== null} onClick={() => void load(board)} title="Replace the Play rig with this pedalboard">
                     {busy === board.id ? '…' : 'Load in Play'}
                   </button>
-                )}
-                <button className="link small" onClick={() => setOpenId(open ? null : board.id)}>
-                  {open ? 'Hide details' : `Details (${board.blocks.length})`}
+                )
+              }
+            >
+              {!pickFor && (
+                <button className="link small pb-remove" disabled={busy !== null} onClick={() => void remove(board)} aria-label={`Remove ${board.name}`} title="Remove pedalboard">
+                  ✕
                 </button>
-                {!pickFor && (
-                  <button className="link small pb-remove" disabled={busy !== null} onClick={() => void remove(board)} aria-label={`Remove ${board.name}`} title="Remove pedalboard">
-                    ✕
-                  </button>
-                )}
-              </div>
-            </article>
+              )}
+            </BoardCard>
           );
         })}
       </div>
+
+      {!pickFor && shownPresets.length > 0 && (
+        <>
+          <div className="pb-section">
+            <h3>PiPedal presets</h3>
+            <p className="muted small">The other presets in PiPedal&apos;s current bank. Load in PiPedal switches PiPedal to the preset as it is; the Play rig doesn&apos;t change.</p>
+          </div>
+          <div className="pb-grid">
+            {shownPresets.map((preset) => {
+              const key = `pp-${preset.instanceId}`;
+              const open = openId === key;
+              const loaded = loadedPreset === preset.instanceId;
+              return (
+                <BoardCard
+                  key={key}
+                  name={preset.name}
+                  amp={preset.amp}
+                  note={null}
+                  chip={loaded ? 'Loaded in PiPedal' : null}
+                  blocks={preset.blocks}
+                  open={open}
+                  current={loaded}
+                  onToggle={() => setOpenId(open ? null : key)}
+                  action={
+                    <button className="btn small primary" disabled={busy !== null} onClick={() => void loadPreset(preset)} title="Switch PiPedal to this preset">
+                      {busy === key ? '…' : 'Load in PiPedal'}
+                    </button>
+                  }
+                />
+              );
+            })}
+          </div>
+        </>
+      )}
     </section>
+  );
+}
+
+function BoardCard({
+  name,
+  amp,
+  note,
+  chip,
+  blocks,
+  open,
+  current,
+  onToggle,
+  action,
+  children,
+}: {
+  name: string;
+  amp: MyTone['amp'] | null;
+  note: string | null;
+  chip: string | null;
+  blocks: ToneBlock[];
+  open: boolean;
+  current: boolean;
+  onToggle: () => void;
+  action: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <article className={`pb-card ${open ? 'open' : ''} ${current ? 'current' : ''}`}>
+      <button className="pb-face" aria-expanded={open} onClick={onToggle} title={open ? 'Hide details' : 'Show details'}>
+        <span className="pb-amp">{amp?.image ? <img src={amp.image} alt="" loading="lazy" /> : <span>{amp ? 'NAM' : '—'}</span>}</span>
+        <span className="pb-text">
+          <strong>{name}</strong>
+          {amp && <span className="muted small">{amp.subtitle ? `${amp.title} · ${amp.subtitle}` : amp.title}</span>}
+          {note && <span className="muted small">{note}</span>}
+          {chip && <span className="chip">{chip}</span>}
+        </span>
+        <span className="pb-strip" aria-hidden="true">
+          {blocks.map((block, i) => (
+            <BlockThumb key={i} block={block} />
+          ))}
+        </span>
+      </button>
+      {open && (
+        <ol className="pb-blocks">
+          {blocks.map((block, i) => (
+            <li key={i} className={block.enabled ? '' : 'off'}>
+              <BlockThumb block={block} />
+              <span className="pb-block-text">
+                <span className="muted small">{ROLE_LABELS[block.role]}</span>
+                <strong>{block.title}</strong>
+                {block.subtitle && <span className="muted small">{block.subtitle}</span>}
+              </span>
+              {!block.enabled && <span className="chip">Off</span>}
+            </li>
+          ))}
+        </ol>
+      )}
+      <div className="pb-actions">
+        {action}
+        <button className="link small" onClick={onToggle}>
+          {open ? 'Hide details' : `Details (${blocks.length})`}
+        </button>
+        {children}
+      </div>
+    </article>
   );
 }
 
