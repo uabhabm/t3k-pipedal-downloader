@@ -550,6 +550,36 @@ type Body = Record<string, unknown>;
 const body = (req: Request) => (req.body ?? {}) as Body;
 
 app.get('/api/play', route(() => play.status()));
+// PiPedal's input (-2) and output (-3) peak levels as Server-Sent Events while the page listens.
+app.get('/api/play/meters', (req, res) => {
+  res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
+  res.flushHeaders();
+  let stop: (() => void) | null = null;
+  let ended = false;
+  const end = (error?: Error) => {
+    if (ended) return;
+    ended = true;
+    stop?.();
+    if (error) res.write(`event: error\ndata: ${JSON.stringify(error.message)}\n\n`);
+    res.end();
+  };
+  const level = (v: number) => Math.round(v * 1e5) / 1e5;
+  req.on('close', () => end());
+  pipedal
+    .openMeters(
+      (u) => {
+        if (ended) return;
+        const input = u.instanceId === -2;
+        const meter = input
+          ? { id: 'in', stereo: u.isStereoInput, l: level(u.inputMaxValueL), r: level(u.inputMaxValueR) }
+          : { id: 'out', stereo: u.isStereoOutput, l: level(u.outputMaxValueL), r: level(u.outputMaxValueR) };
+        res.write(`data: ${JSON.stringify(meter)}\n\n`);
+      },
+      (e) => end(e),
+    )
+    .then((close) => (ended ? close() : (stop = close)))
+    .catch((e: Error) => end(e));
+});
 app.get('/api/play/gear', route(() => gear.info()));
 app.post('/api/play/open', route(async () => (await play.open(), play.status())));
 app.post(

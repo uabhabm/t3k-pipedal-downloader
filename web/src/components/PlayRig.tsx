@@ -5,6 +5,7 @@ import type { GuitarInfoChange, PlayControl, PlayEffect, PlayGuitar, PlayRole, P
 import { Knob } from './Knob.tsx';
 import { GUITAR_TRACKS_EVENT, SourcePicker, usePiPedalPreview } from './PiPedalPreview.tsx';
 import { RichTextEditor } from './RichText.tsx';
+import { VuMeter, type MeterFeed, type MeterLevel } from './VuMeter.tsx';
 
 const POLL_MS = 5_000;
 /** The server's limit, in characters of the text with its bold and italic markers. */
@@ -12,6 +13,32 @@ const MAX_GUITAR_DESCRIPTION = 50_000;
 const RECORDING_POLL_MS = 1_000;
 
 const guitarTracksChanged = () => window.dispatchEvent(new Event(GUITAR_TRACKS_EVENT));
+
+/** PiPedal's input and output levels from the server's event stream, open only while `on`. */
+function useMeters(on: boolean): MeterFeed | null {
+  const [feed, setFeed] = useState<MeterFeed | null>(null);
+  useEffect(() => {
+    if (!on) return;
+    const listeners = new Map<string, Set<(level: MeterLevel) => void>>();
+    const source = new EventSource('/api/play/meters');
+    source.onmessage = (event) => {
+      const { id, ...level } = JSON.parse(event.data as string) as MeterLevel & { id: string };
+      listeners.get(id)?.forEach((listener) => listener(level));
+    };
+    setFeed({
+      listen(id, listener) {
+        const set = listeners.get(id) ?? new Set();
+        listeners.set(id, set.add(listener));
+        return () => set.delete(listener);
+      },
+    });
+    return () => {
+      source.close();
+      setFeed(null);
+    };
+  }, [on]);
+  return feed;
+}
 
 interface Props {
   visible: boolean;
@@ -43,6 +70,7 @@ export function PlayRig({ visible, onChangeAmp, onChangeCabinet, onOpenLibrary }
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const preview = usePiPedalPreview(null, visible);
+  const meters = useMeters(visible && Boolean(status?.active));
 
   const refresh = useCallback(async () => {
     try {
@@ -214,6 +242,7 @@ export function PlayRig({ visible, onChangeAmp, onChangeCabinet, onOpenLibrary }
         <>
           <div className="play-chain" role="list">
             {[
+              <VuMeter key="meter-in" id="in" label="IN" feed={meters} />,
               <GuitarCard
                 key="guitar"
                 guitar={status.guitars.find((g) => g.selected) ?? null}
@@ -230,6 +259,7 @@ export function PlayRig({ visible, onChangeAmp, onChangeCabinet, onOpenLibrary }
               ...byRole('post').map(card),
               addButton('post'),
               ...byRole('cab').map(card),
+              <VuMeter key="meter-out" id="out" label="OUT" feed={meters} />,
             ].flatMap((node, i) => {
               // The wire passes straight through the add buttons; its arrow points only at blocks.
               const through = String(node.key).startsWith('add-');

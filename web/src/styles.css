@@ -2596,6 +2596,64 @@ code.block {
 .play-wire.through::after {
   content: none;
 }
+/* PiPedal's input and output meters at the ends of the chain, centred on the wire. */
+.play-meter {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding-top: calc(var(--wire-y) - 55px);
+}
+.vu-frame {
+  position: relative;
+  box-sizing: border-box;
+  width: 8px;
+  height: 110px;
+  border-top: 2px solid #000;
+  border-bottom: 2px solid #000;
+  background: #000;
+  overflow: hidden;
+}
+.vu-frame.stereo {
+  width: 14px;
+}
+.vu-bars {
+  position: absolute;
+  top: 0;
+  left: 2px;
+  width: 4px;
+  height: 106px;
+  overflow: clip;
+}
+.vu-bars.vu-r {
+  left: 8px;
+}
+.vu-bars > div {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4px;
+  height: 106px;
+  transform: translateY(106px);
+}
+.vu-red {
+  background: #f00;
+}
+.vu-yellow {
+  background: #cc0;
+}
+.vu-green {
+  background: #0c2;
+}
+.vu-bars > .vu-peak {
+  height: 4px;
+  background: #f00;
+}
+.play-meter-label {
+  font-size: 11px;
+  color: var(--muted);
+}
 .play-card {
   position: relative;
   flex: 0 0 auto;

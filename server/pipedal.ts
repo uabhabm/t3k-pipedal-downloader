@@ -114,6 +114,17 @@ export interface Pedalboard {
   nextInstanceId?: number;
 }
 
+/** PiPedal's `onVuUpdate`: a block's peak levels since the last update, linear (1 is full scale). */
+export interface VuUpdate {
+  instanceId: number;
+  isStereoInput: boolean;
+  isStereoOutput: boolean;
+  inputMaxValueL: number;
+  inputMaxValueR: number;
+  outputMaxValueL: number;
+  outputMaxValueR: number;
+}
+
 export interface PresetIndex {
   selectedInstanceId: number;
   /** The loaded preset has unsaved edits; loading another preset discards them. */
@@ -292,6 +303,28 @@ export class PiPedalSocket {
       });
       this.send('listenForMidiEvent', { handle });
     });
+  }
+
+  /**
+   * PiPedal's level meters for running blocks (-2 is the pedalboard's input, -3 its output), about 29 updates a
+   * second each. Resolves to a function that ends the subscriptions.
+   */
+  async watchVu(instanceIds: number[], onUpdate: (update: VuUpdate) => void): Promise<() => void> {
+    const unsubscribe = this.onNotification((message, body) => {
+      if (message === 'onVuUpdate') onUpdate(body as VuUpdate);
+    });
+    const handles: number[] = [];
+    try {
+      await this.request('hello');
+      for (const id of instanceIds) handles.push(await this.request<number>('addVuSubscription', id));
+    } catch (e) {
+      unsubscribe();
+      throw e;
+    }
+    return () => {
+      unsubscribe();
+      for (const handle of handles) this.send('removeVuSubscription', handle);
+    };
   }
 
   close(): void {
@@ -1285,6 +1318,30 @@ export class PiPedalPreview {
   captureInfoFor(file: string): CaptureInfo {
     if (this.active && this.active.file === file) return this.active;
     return this.captureInfo(file);
+  }
+
+  /**
+   * Watches the pedalboard's input and output levels on a socket of its own, outside the queue since it stays open.
+   * `onEnd` runs once if PiPedal closes the connection; the returned function stops watching.
+   */
+  async openMeters(onUpdate: (update: VuUpdate) => void, onEnd: (e: Error) => void): Promise<() => void> {
+    const socket = await PiPedalSocket.open(this.config.pipedalUrl);
+    let stopped = false;
+    void socket.closed.then(() => {
+      if (!stopped) onEnd(new PiPedalError('PiPedal closed the connection.'));
+    });
+    try {
+      const unwatch = await socket.watchVu([-2, -3], onUpdate);
+      return () => {
+        stopped = true;
+        unwatch();
+        socket.close();
+      };
+    } catch (e) {
+      stopped = true;
+      socket.close();
+      throw e;
+    }
   }
 
   private async withSocket<T>(fn: (socket: PiPedalSocket) => Promise<T>): Promise<T> {
