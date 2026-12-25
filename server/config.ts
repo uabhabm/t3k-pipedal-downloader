@@ -27,6 +27,16 @@ export interface AppConfig {
   /** Port of the proxy that serves PiPedal's web UI through an HTTPS tunnel; 0 disables it. */
   pipedalProxyPort: number;
   pipedalProxyHost: string;
+  /**
+   * Curated amp library: category folders ("01 - Clean", ...) of amp folders with NAM captures and a thumbnail.
+   * Empty to use the library of an installed ToneGrid.
+   */
+  curatedDir: string;
+  /** ToneGrid installation to read the curated library from, when it isn't in a standard place. */
+  toneGridDir: string;
+  /** yt-dlp and ffmpeg, which fetch and cut YouTube backing tracks. */
+  ytDlpPath: string;
+  ffmpegPath: string;
 }
 
 const PIPEDAL_UPLOADS = '/var/pipedal/audio_uploads';
@@ -62,6 +72,10 @@ function readConfigFile(): Partial<AppConfig> {
   }
 }
 
+function resolveOptional(dir: string | undefined): string {
+  return dir ? path.resolve(dir) : '';
+}
+
 function env(name: string): string | undefined {
   const value = process.env[name];
   return value === undefined || value === '' ? undefined : value;
@@ -69,6 +83,7 @@ function env(name: string): string | undefined {
 
 export function loadConfig(): AppConfig {
   const file = readConfigFile();
+  const dataDir = path.resolve(env('T3K_DATA_DIR') ?? file.dataDir ?? 'data');
   const config: AppConfig = {
     publishableKey: env('T3K_PUBLISHABLE_KEY') ?? file.publishableKey ?? '',
     host: env('HOST') ?? file.host ?? '0.0.0.0',
@@ -78,7 +93,7 @@ export function loadConfig(): AppConfig {
     namSubdir: file.namSubdir ?? 'NeuralAmpModels',
     irSubdir: file.irSubdir ?? 'CabIR',
     thumbnailSubdir: file.thumbnailSubdir ?? 'tone3000_thumbnails',
-    dataDir: path.resolve(env('T3K_DATA_DIR') ?? file.dataDir ?? 'data'),
+    dataDir,
     t3kBaseUrl: (file.t3kBaseUrl ?? 'https://www.tone3000.com').replace(/\/+$/, ''),
     requestsPerMinute: Number(file.requestsPerMinute ?? 90),
     tlsCert: env('T3K_TLS_CERT') ?? file.tlsCert ?? '',
@@ -86,6 +101,10 @@ export function loadConfig(): AppConfig {
     pipedalUrl: env('PIPEDAL_WS_URL') ?? file.pipedalUrl ?? defaultPipedalUrl(),
     pipedalProxyPort: Number(env('PIPEDAL_PROXY_PORT') ?? file.pipedalProxyPort ?? 8096),
     pipedalProxyHost: env('PIPEDAL_PROXY_HOST') ?? file.pipedalProxyHost ?? '127.0.0.1',
+    curatedDir: resolveOptional(env('T3K_CURATED_DIR') ?? file.curatedDir),
+    toneGridDir: resolveOptional(env('T3K_TONEGRID_DIR') ?? file.toneGridDir),
+    ytDlpPath: env('T3K_YTDLP') ?? file.ytDlpPath ?? 'yt-dlp',
+    ffmpegPath: env('T3K_FFMPEG') ?? file.ffmpegPath ?? 'ffmpeg',
   };
   fs.mkdirSync(config.dataDir, { recursive: true });
   return config;

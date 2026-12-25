@@ -1,16 +1,19 @@
+import type { ReactNode } from 'react';
 import { FORMAT_LABELS, GEAR_LABELS, displayName, toneFormat, type Tone } from '../types.ts';
 
 interface Props {
   tone: Tone;
   installed: boolean;
   onOpen: (tone: Tone) => void;
+  /** Actions under the card, such as Downloaded's Select. */
+  footer?: ReactNode;
 }
 
-export function ToneCard({ tone, installed, onOpen }: Props) {
+export function ToneCard({ tone, installed, onOpen, footer }: Props) {
   const image = tone.images?.[0];
   const format = toneFormat(tone);
-  return (
-    <button className="tone-card" onClick={() => onOpen(tone)} title={tone.title}>
+  const content = (
+    <>
       <div className="tone-image">
         {image ? <img src={image} alt="" loading="lazy" /> : <div className="tone-image-placeholder">T3K</div>}
         {installed && <span className="badge installed">Installed</span>}
@@ -32,6 +35,21 @@ export function ToneCard({ tone, installed, onOpen }: Props) {
           {tone.user?.is_verified && <span className="verified" title="Verified creator">✔</span>}
         </div>
       </div>
-    </button>
+    </>
+  );
+  if (!footer) {
+    return (
+      <button className="tone-card" onClick={() => onOpen(tone)} title={tone.title}>
+        {content}
+      </button>
+    );
+  }
+  return (
+    <div className="tone-card with-footer">
+      <button className="tone-card-open" onClick={() => onOpen(tone)} title={tone.title}>
+        {content}
+      </button>
+      {footer}
+    </div>
   );
 }

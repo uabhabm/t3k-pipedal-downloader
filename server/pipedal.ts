@@ -5,12 +5,28 @@ import type { PreviewCache } from './audition.js';
 import type { AppConfig } from './config.js';
 import { safeFilenameEncode } from './safeFilename.js';
 
-const NAM_PLUGIN_URI = 'http://two-play.com/plugins/toob-nam';
-const NAM_MODEL_FILE_URI = 'http://two-play.com/plugins/toob-nam#modelFile';
-const PLAYER_PLUGIN_URI = 'http://two-play.com/plugins/toob-player';
-const PLAYER_FILE_URI = 'http://two-play.com/plugins/toob-player#audioFile';
-const CAB_PLUGIN_URIS = ['http://two-play.com/plugins/toob-cab-ir', 'http://two-play.com/plugins/toob-cab-sim'];
-const PREVIEW_PRESET_NAME = 'TONE3000 Preview';
+export const NAM_PLUGIN_URI = 'http://two-play.com/plugins/toob-nam';
+export const NAM_MODEL_FILE_URI = 'http://two-play.com/plugins/toob-nam#modelFile';
+export const PLAYER_PLUGIN_URI = 'http://two-play.com/plugins/toob-player';
+export const PLAYER_FILE_URI = 'http://two-play.com/plugins/toob-player#audioFile';
+export const PLAYER_SEEK_URI = 'http://two-play.com/plugins/toob-player#seek';
+/** Title of the preview preset's second File Player, after the NAM, which mixes backing tracks with the guitar. */
+const BACKING_PLAYER_TITLE = 'Backing track';
+const SAMPLE_PLAYER_TITLE = 'Sample track';
+const MIDI_LEARN_MS = 15_000;
+export const CAB_IR_URI = 'http://two-play.com/plugins/toob-cab-ir';
+export const CAB_IR_FILE_URI = 'http://two-play.com/plugins/toob-cab-ir#impulseFile';
+const CAB_PLUGIN_URIS = [CAB_IR_URI, 'http://two-play.com/plugins/toob-cab-sim'];
+/** TooB Record Input (mono): passes the input through and records it, here the dry guitar. */
+export const RECORD_INPUT_URI = 'http://two-play.com/plugins/toob-record-mono';
+export const RECORD_INPUT_FILE_URI = 'http://two-play.com/plugins/toob-record#audioFile';
+/** Recordings of the player's guitars in the sample tracks' folder (di-<guitar>-<switch position>), played like a sample track. */
+export const GUITAR_TRACK_NAME = /^di-[a-z0-9]{1,20}-(neck|middle|bridge|bridge-middle|middle-neck)$/;
+/** The Play tab's preset, which ▶ Rig loads captures into. */
+export const PREVIEW_PRESET_NAME = 'TONE3000 Play';
+/** Its name before the Play tab; renamed on first use. */
+const OLD_PREVIEW_PRESET_NAME = 'TONE3000 Preview';
+export const RECORD_PRESET_NAME = 'TONE3000 Record';
 const PREVIEW_SUBDIR = '.t3k-preview';
 const MAX_PREVIEW_FILES = 20;
 const TIMEOUT_MS = 8000;
@@ -22,14 +38,52 @@ const SAMPLE_NAME = /^\w[\w '.-]{0,80}$/;
 const TRACKS_SUBDIR = path.join('shared', 'audio', 'Tracks', '.t3k-samples');
 
 /** TooB Neural Amp Modeler controls the app adjusts, with ranges and defaults from ToobAmp's plugin definition. */
-const NAM_CONTROLS: Record<string, { min: number; max: number; default: number }> = {
+export const NAM_CONTROLS: Record<string, { min: number; max: number; default: number }> = {
   inputGain: { min: -40, max: 40, default: 0 },
   outputGain: { min: -40, max: 40, default: 0 },
   gate: { min: -120, max: 0, default: -120 },
 };
 
+/** Levels of the backing-track File Player: the track itself and the guitar passing through it. */
+const BACKING_CONTROLS: Record<string, { min: number; max: number; default: number }> = {
+  volFile: { min: -40, max: 30, default: 0 },
+  volIn: { min: -40, max: 30, default: 0 },
+};
+
+/** Backing-track transport actions a MIDI note or controller can be bound to: the File Player's trigger ports. */
+export const BACKING_MIDI_ACTIONS = ['play', 'pause', 'stop'] as const;
+export type BackingMidiAction = (typeof BACKING_MIDI_ACTIONS)[number];
+export type BackingTransport = 'play' | 'pause' | 'stop' | 'restart' | 'seek';
+
+const BINDING_TYPE_NOTE = 1;
+const BINDING_TYPE_CONTROL = 2;
+const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+interface MidiBinding {
+  symbol: string;
+  channel: number;
+  bindingType: number;
+  note: number;
+  control: number;
+  minControlValue: number;
+  maxControlValue: number;
+  minValue: number;
+  maxValue: number;
+  rotaryScale: number;
+  linearControlType: number;
+  switchControlType: number;
+}
+
+function midiBindingLabel(binding: MidiBinding): string | null {
+  if (binding.bindingType === BINDING_TYPE_NOTE) {
+    return `Note ${binding.note} (${NOTE_NAMES[binding.note % 12]}${Math.floor(binding.note / 12) - 1})`;
+  }
+  if (binding.bindingType === BINDING_TYPE_CONTROL) return `CC ${binding.control}`;
+  return null;
+}
+
 /** TooB File Player's `state` output port (ProcessorState in ToobAmp's Lv2AudioFileProcessor). */
-const PlayerState = {
+export const PlayerState = {
   Idle: 0,
   CuePlayingThenPlay: 3,
   CuePlayingThenPause: 4,
@@ -38,37 +92,98 @@ const PlayerState = {
   Error: 7,
 } as const;
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+export const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-interface PedalboardItem {
+export interface PedalboardItem {
   instanceId: number;
   uri: string;
   pluginName?: string;
   title?: string;
   isEnabled?: boolean;
   controlValues?: { key: string; value: number }[];
+  midiBindings?: MidiBinding[];
   /** Property URI to a JSON atom string; paths are stored relative to the upload directory. */
   pathProperties?: Record<string, string>;
   topChain?: PedalboardItem[];
   bottomChain?: PedalboardItem[];
 }
 
-interface Pedalboard {
+export interface Pedalboard {
   name: string;
   items: PedalboardItem[];
+  nextInstanceId?: number;
 }
 
-interface PresetIndex {
+export interface PresetIndex {
   selectedInstanceId: number;
   /** The loaded preset has unsaved edits; loading another preset discards them. */
   presetChanged: boolean;
   presets: { instanceId: number; name: string }[];
 }
 
-interface PluginInfo {
+export interface PluginInfo {
   uri: string;
   name: string;
   controls: { symbol: string; default_value: number }[];
+}
+
+/** A new pedalboard block for `uri` with the plugin's default control values. */
+export function newPluginItem(plugins: PluginInfo[], uri: string, title: string, instanceId: number): PedalboardItem {
+  const plugin = plugins.find((p) => p.uri === uri);
+  if (!plugin) throw new PiPedalError(`PiPedal doesn't have the plugin ${uri}. Install ToobAmp on the PiPedal machine.`);
+  return {
+    instanceId,
+    uri,
+    isEnabled: true,
+    controlValues: plugin.controls.map((c) => ({ key: c.symbol, value: c.default_value })),
+    pluginName: plugin.name,
+    midiBindings: [],
+    midiChannelBinding: null,
+    stateUpdateCount: 0,
+    lv2State: [false, {}],
+    lilvPresetUri: '',
+    pathProperties: {},
+    title,
+    useModUi: false,
+    iconColor: '',
+    sideChainInputId: -1,
+  } as PedalboardItem;
+}
+
+/** Polls `done` until it holds, for up to five seconds. */
+export async function waitUntil(done: () => Promise<boolean>, message: string): Promise<void> {
+  const deadline = Date.now() + 5000;
+  while (Date.now() < deadline) {
+    if (await done()) return;
+    await sleep(150);
+  }
+  throw new PiPedalError(message);
+}
+
+/** PiPedal doesn't answer loadPreset, so this waits until the preset is selected. */
+export async function selectPreset(socket: PiPedalSocket, instanceId: number): Promise<void> {
+  socket.send('loadPreset', instanceId);
+  await waitUntil(
+    async () => (await socket.request<PresetIndex>('getPresets')).selectedInstanceId === instanceId,
+    'PiPedal did not switch presets.',
+  );
+}
+
+/**
+ * Before switching presets: unsaved changes in one of the app's own presets are saved, so going between ▶ Rig and
+ * Record never gets stuck; unsaved changes in the user's presets stop the switch, since it would lose them.
+ */
+export async function leaveCurrentPreset(socket: PiPedalSocket, index: PresetIndex, reason: string): Promise<void> {
+  if (!index.presetChanged) return;
+  const current = index.presets.find((p) => p.instanceId === index.selectedInstanceId);
+  if (current && [PREVIEW_PRESET_NAME, OLD_PREVIEW_PRESET_NAME, RECORD_PRESET_NAME].includes(current.name)) {
+    socket.send('saveCurrentPreset', null);
+    await waitUntil(async () => !(await socket.request<PresetIndex>('getPresets')).presetChanged, `PiPedal didn't save the "${current.name}" preset.`);
+    return;
+  }
+  throw new PiPedalError(
+    `PiPedal's preset "${current?.name ?? ''}" has unsaved changes. Save it in PiPedal (or reload it to discard them) first: ${reason}, which would lose them.`,
+  );
 }
 
 export class PiPedalError extends Error {
@@ -79,15 +194,25 @@ export class PiPedalError extends Error {
  * PiPedal's websocket protocol: `[{message, replyTo}, body]`, answered by `[{reply, message}, body]`.
  * Notifications from PiPedal carry no `reply`; those with a `replyTo` expect an acknowledgement.
  */
-class PiPedalSocket {
+export class PiPedalSocket {
   private nextId = 0;
   private pending = new Map<number, { resolve: (body: unknown) => void; reject: (e: Error) => void }>();
   private listeners = new Set<(message: string, body: unknown) => void>();
+  /** Settles when the connection closes or fails. */
+  readonly closed: Promise<void>;
 
   private constructor(private readonly ws: WebSocket) {
+    let markClosed!: () => void;
+    this.closed = new Promise((resolve) => (markClosed = resolve));
     ws.on('message', (data) => this.onMessage(data.toString()));
-    ws.on('close', () => this.failAll(new PiPedalError('PiPedal closed the connection.')));
-    ws.on('error', (e) => this.failAll(new PiPedalError(`PiPedal connection failed: ${e.message}`)));
+    ws.on('close', () => {
+      this.failAll(new PiPedalError('PiPedal closed the connection.'));
+      markClosed();
+    });
+    ws.on('error', (e) => {
+      this.failAll(new PiPedalError(`PiPedal connection failed: ${e.message}`));
+      markClosed();
+    });
   }
 
   static open(url: string): Promise<PiPedalSocket> {
@@ -148,11 +273,32 @@ class PiPedalSocket {
     }
   }
 
+  /** PiPedal's MIDI learn: the next note or controller message from any MIDI input; null after the timeout. */
+  listenForMidi(timeoutMs: number): Promise<{ status: number; data1: number } | null> {
+    const handle = Math.floor(Math.random() * 1e9);
+    return new Promise((resolve) => {
+      const finish = (event: { status: number; data1: number } | null) => {
+        clearTimeout(timer);
+        unsubscribe();
+        this.send('cancelListenForMidiEvent', handle);
+        resolve(event);
+      };
+      const timer = setTimeout(() => finish(null), timeoutMs);
+      const unsubscribe = this.onNotification((message, body) => {
+        if (message !== 'onNotifyMidiListener') return;
+        const { clientHandle, cc0, cc1 } = body as { clientHandle: number; cc0: number; cc1: number };
+        const kind = cc0 & 0xf0;
+        if (clientHandle === handle && (kind === 0x80 || kind === 0x90 || kind === 0xb0)) finish({ status: cc0, data1: cc1 });
+      });
+      this.send('listenForMidiEvent', { handle });
+    });
+  }
+
   close(): void {
     this.ws.close();
   }
 
-  private onNotification(listener: (message: string, body: unknown) => void): () => void {
+  onNotification(listener: (message: string, body: unknown) => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   }
@@ -187,7 +333,7 @@ class PiPedalSocket {
   }
 }
 
-function* walk(items: PedalboardItem[]): Generator<PedalboardItem> {
+export function* walk(items: PedalboardItem[]): Generator<PedalboardItem> {
   for (const item of items) {
     yield item;
     if (item.topChain) yield* walk(item.topChain);
@@ -195,11 +341,75 @@ function* walk(items: PedalboardItem[]): Generator<PedalboardItem> {
   }
 }
 
+/** The amp: the last Neural Amp Modeler, since the Play preset's pedals before it can be captures too. */
 function findNamPlugin(board: Pedalboard): PedalboardItem | undefined {
-  for (const item of walk(board.items ?? [])) {
-    if (item.uri === NAM_PLUGIN_URI) return item;
-  }
-  return undefined;
+  return [...walk(board.items ?? [])].filter((item) => item.uri === NAM_PLUGIN_URI).at(-1);
+}
+
+/**
+ * The Play preset's blocks: sample File Player → pedals → amp → effects → Cab IR → backing-track File Player, with a
+ * dry recorder in front while a guitar is recorded.
+ */
+export interface PlayLayout {
+  recorder?: PedalboardItem;
+  sample?: PedalboardItem;
+  pre: PedalboardItem[];
+  amp?: PedalboardItem;
+  post: PedalboardItem[];
+  cab?: PedalboardItem;
+  backing?: PedalboardItem;
+}
+
+export function playLayout(board: Pedalboard): PlayLayout {
+  const items = [...walk(board.items ?? [])].filter((item) => !item.topChain && !item.bottomChain);
+  const amp = findNamPlugin(board);
+  const at = amp ? items.indexOf(amp) : items.length;
+  const isPlayer = (item: PedalboardItem) => item.uri === PLAYER_PLUGIN_URI;
+  const sample = items.find((item, i) => isPlayer(item) && i < at && item.title !== BACKING_PLAYER_TITLE);
+  const backing = items.find((item, i) => isPlayer(item) && item !== sample && (i > at || item.title === BACKING_PLAYER_TITLE));
+  const cab = items.find((item, i) => item.uri === CAB_IR_URI && i > at);
+  const recorder = items.find((item) => item.uri === RECORD_INPUT_URI);
+  const stage = (item: PedalboardItem) => !isPlayer(item) && item !== cab && item !== recorder;
+  return {
+    recorder,
+    sample,
+    pre: items.filter((item, i) => i < at && stage(item)),
+    amp,
+    post: items.filter((item, i) => i > at && stage(item)),
+    cab,
+    backing,
+  };
+}
+
+/** What `PiPedalPreview.editPlay` hands over: the Play preset, loaded in PiPedal. */
+export interface PlayContext {
+  socket: PiPedalSocket;
+  board: Pedalboard;
+  /** Writes a capture into the preview folder (pruned, except for files the Play preset uses). */
+  previewFile(key: string, name: string, data: Buffer): string;
+  /** Names the amp's capture, as ▶ Rig does. */
+  setAmpInfo(file: string, info: CaptureInfo): void;
+}
+
+/** Replaces the live pedalboard's blocks with `layout`'s and waits until PiPedal has them. */
+export async function updatePlayBoard(socket: PiPedalSocket, board: Pedalboard, layout: PlayLayout): Promise<Pedalboard> {
+  const items = playItems(layout);
+  const wanted = items.map((item) => item.instanceId).join(',');
+  socket.send('updateCurrentPedalboard', { clientId: -1, pedalboard: { ...board, items } });
+  let updated = board;
+  await waitUntil(async () => {
+    updated = await socket.request<Pedalboard>('currentPedalboard');
+    return [...walk(updated.items ?? [])].map((item) => item.instanceId).join(',') === wanted;
+  }, `PiPedal didn't accept the "${PREVIEW_PRESET_NAME}" pedalboard.`);
+  return updated;
+}
+
+/** Pedalboard items in Play order, without splits. */
+export function playItems(layout: PlayLayout): PedalboardItem[] {
+  const unsplit = ({ topChain: _top, bottomChain: _bottom, ...item }: PedalboardItem) => item;
+  return [layout.recorder, layout.sample, ...layout.pre, layout.amp, ...layout.post, layout.cab, layout.backing]
+    .filter((item): item is PedalboardItem => Boolean(item))
+    .map(unsplit);
 }
 
 /** The first TooB File Player, and whether it comes before the Neural Amp Modeler in the signal chain. */
@@ -210,6 +420,20 @@ function findPlayer(board: Pedalboard): { item: PedalboardItem; beforeNam: boole
     if (item.uri === PLAYER_PLUGIN_URI) return { item, beforeNam: !namSeen };
   }
   return undefined;
+}
+
+/** The first TooB File Player after the Neural Amp Modeler: backing tracks played there skip the capture. */
+function findBackingPlayer(board: Pedalboard): PedalboardItem | undefined {
+  let namSeen = false;
+  for (const item of walk(board.items ?? [])) {
+    if (item.uri === NAM_PLUGIN_URI) namSeen = true;
+    else if (namSeen && item.uri === PLAYER_PLUGIN_URI) return item;
+  }
+  return undefined;
+}
+
+function controlValue(item: PedalboardItem, symbol: string, fallback: number): number {
+  return item.controlValues?.find((c) => c.key === symbol)?.value ?? fallback;
 }
 
 /** The first cabinet block (TooB Cab IR or Cab Simulator), and whether it comes after the Neural Amp Modeler. */
@@ -238,6 +462,10 @@ export interface PreviewInfo {
   gear: string;
   modelId: number;
   modelName: string;
+  /** Set instead of toneId and modelId when the capture comes from the curated amp library. */
+  curatedModelId?: string;
+  /** A pedal capture, loaded into the Play preset's first pedal instead of the amp. */
+  slot?: 'pedal';
   preset: string;
   /** The preset that Stop returns to; null when unknown. */
   returnPreset: string | null;
@@ -257,7 +485,42 @@ export interface PiPedalStatus {
   cab?: { title: string; enabled: boolean; afterNam: boolean } | null;
   /** Input gain, output gain and noise gate of the preview preset's Neural Amp Modeler, while a capture plays. */
   namControls?: Record<string, number> | null;
+  /** The File Player after the NAM, which mixes a backing track with the guitar. */
+  backing?: BackingStatus | null;
   preview: PreviewInfo | null;
+}
+
+export interface BackingStatus {
+  instanceId: number;
+  enabled: boolean;
+  /** The loaded track, as a path on the PiPedal machine. */
+  file: string | null;
+  /** TooB File Player's state port (see PlayerState); null when no file is loaded. */
+  state: number | null;
+  playing: boolean;
+  /** Seconds. */
+  position: number | null;
+  duration: number | null;
+  /** volFile (the track) and volIn (the guitar), in dB. */
+  levels: Record<string, number>;
+  /** MIDI notes or controllers bound to the play, pause and stop triggers. */
+  midi: Record<BackingMidiAction, string | null>;
+}
+
+export type CaptureInfo = Omit<PreviewInfo, 'preset' | 'returnPreset'>;
+
+/**
+ * A readable name for a .nam file, with safeFilenameEncode undone; `preview` files also lose the "<model id> - "
+ * prefix this app gives them.
+ */
+export function captureName(file: string, preview: boolean): string {
+  let base = path.basename(file, path.extname(file));
+  if (preview) base = base.replace(/^(?:\d+|c-[\w-]+) - /, '');
+  try {
+    return decodeURIComponent(base);
+  } catch {
+    return base;
+  }
 }
 
 interface ActivePreview extends PreviewInfo {
@@ -267,9 +530,10 @@ interface ActivePreview extends PreviewInfo {
 }
 
 /**
- * Plays TONE3000 captures through PiPedal. PiPedal switches to a preset of its own ("TONE3000 Preview": TooB File
- * Player into TooB Neural Amp Modeler), the capture is loaded into its NAM, and Stop switches back to the preset
- * that was loaded before, so the user's presets are never edited.
+ * Plays TONE3000 captures through PiPedal. PiPedal switches to a preset of its own ("TONE3000 Play": TooB File
+ * Player, pedals, the amp's TooB Neural Amp Modeler, effects, TooB Cab IR and the backing-track File Player), the
+ * capture is loaded into the amp, and Stop switches back to the preset that was loaded before, so the user's presets
+ * are never edited.
  */
 export class PiPedalPreview {
   private active: ActivePreview | null = null;
@@ -325,26 +589,110 @@ export class PiPedalPreview {
       if (cached.contentType !== 'application/json') {
         throw new PiPedalError(`"${cached.name}" is not a NAM model.`);
       }
-      await this.withSocket(async (socket) => {
-        const entered = await this.enterPreviewPreset(socket);
-        const board = await this.previewBoard(socket);
-        const nam = findNamPlugin(board)!;
-        const file = this.writePreviewFile(request.modelId, cached.name, cached.data);
-        await this.setModel(socket, nam.instanceId, file);
-        this.setActive({
-          toneId: request.toneId,
-          toneTitle: request.toneTitle.slice(0, 200),
-          gear: request.gear.slice(0, 40),
-          modelId: request.modelId,
-          modelName: cached.name,
-          preset: PREVIEW_PRESET_NAME,
-          file,
-          ...entered,
-        });
-        this.prunePreviewFiles();
-        if (request.sample) await this.startSample(socket, board, request.sample);
-        else await this.stopSampleOn(socket, board);
+      await this.load(String(request.modelId), cached.data, request.sample, {
+        toneId: request.toneId,
+        toneTitle: request.toneTitle.slice(0, 200),
+        gear: request.gear.slice(0, 40),
+        modelId: request.modelId,
+        modelName: cached.name,
       });
+      return this.statusUnlocked();
+    });
+  }
+
+  /** Like `play`, for a capture from the curated amp library. */
+  playCurated(
+    model: { id: string; file: string; name: string; ampName: string; gear: string },
+    sample?: string,
+  ): Promise<PiPedalStatus> {
+    return this.serialize(async () => {
+      await this.load(`c-${model.id}`, fs.readFileSync(model.file), sample, {
+        toneId: 0,
+        toneTitle: model.ampName,
+        gear: model.gear,
+        modelId: 0,
+        modelName: model.name,
+        curatedModelId: model.id,
+      });
+      return this.statusUnlocked();
+    });
+  }
+
+  private async load(
+    key: string,
+    data: Buffer,
+    sample: string | undefined,
+    info: Omit<PreviewInfo, 'preset' | 'returnPreset'>,
+  ): Promise<void> {
+    await this.withSocket(async (socket) => {
+      const entered = await this.enterPreviewPreset(socket);
+      let board = await this.previewBoard(socket);
+      const file = this.writePreviewFile(key, info.modelName, data);
+      if (info.gear === 'pedal') board = await this.loadPedal(socket, board, file);
+      else await this.setModel(socket, findNamPlugin(board)!.instanceId, file);
+      this.setActive({ ...info, ...(info.gear === 'pedal' ? { slot: 'pedal' as const } : {}), preset: PREVIEW_PRESET_NAME, file, ...entered });
+      // The last amp capture is also a new recording's guitar amp.
+      if (info.gear !== 'pedal') this.rememberCapture(file, info);
+      this.prunePreviewFiles(board);
+      if (sample) await this.startSample(socket, board, sample);
+      else await this.stopSampleOn(socket, board);
+    });
+  }
+
+  /** A pedal capture goes into the Play preset's first pedal before the amp, which is added if there is none. */
+  private async loadPedal(socket: PiPedalSocket, board: Pedalboard, file: string): Promise<Pedalboard> {
+    const layout = playLayout(board);
+    let pedal = layout.pre.find((item) => item.uri === NAM_PLUGIN_URI);
+    if (!pedal) {
+      const plugins = await socket.request<PluginInfo[]>('plugins');
+      const nextId = Math.max(board.nextInstanceId ?? 1, ...[...walk(board.items ?? [])].map((i) => i.instanceId + 1));
+      pedal = newPluginItem(plugins, NAM_PLUGIN_URI, '', nextId);
+      board = await updatePlayBoard(socket, { ...board, nextInstanceId: nextId + 1 }, { ...layout, pre: [pedal, ...layout.pre] });
+    }
+    await this.setModel(socket, pedal.instanceId, file);
+    socket.send('saveCurrentPreset', null);
+    return board;
+  }
+
+  /**
+   * Runs `fn` on the Play preset, switching PiPedal to it first, and answers PiPedal's status afterwards. Changes
+   * are saved to the preset.
+   */
+  editPlay(fn: (play: PlayContext) => Promise<void>): Promise<PiPedalStatus> {
+    return this.serialize(async () => {
+      await this.withSocket(async (socket) => {
+        const board = await this.enterPreview(socket);
+        await fn({
+          socket,
+          board,
+          previewFile: (key, name, data) => this.writePreviewFile(key, name, data),
+          setAmpInfo: (file, info) => {
+            const active = this.active!;
+            this.setActive({ ...info, preset: active.preset, returnPreset: active.returnPreset, presetId: active.presetId, returnPresetId: active.returnPresetId, file });
+            this.rememberCapture(file, info);
+          },
+        });
+        socket.send('saveCurrentPreset', null);
+        this.prunePreviewFiles(await socket.request<Pedalboard>('currentPedalboard'));
+      });
+      return this.statusUnlocked();
+    });
+  }
+
+  /** Runs `fn` with the Play preset's pedalboard while PiPedal has it loaded, otherwise with null. */
+  readPlay<T>(fn: (socket: PiPedalSocket, board: Pedalboard | null, info: PreviewInfo | null) => Promise<T>): Promise<T> {
+    return this.serialize(() =>
+      this.withSocket(async (socket) => {
+        const inPlay = await this.inPreview(socket);
+        return fn(socket, inPlay ? await socket.request<Pedalboard>('currentPedalboard') : null, this.publicPreview());
+      }),
+    );
+  }
+
+  /** Switches PiPedal to the Play preset, keeping what it holds. */
+  openPlay(): Promise<PiPedalStatus> {
+    return this.serialize(async () => {
+      await this.withSocket((socket) => this.enterPreview(socket));
       return this.statusUnlocked();
     });
   }
@@ -359,7 +707,7 @@ export class PiPedalPreview {
         if (!active || index.selectedInstanceId !== active.presetId) return;
         await this.stopSampleOn(socket, await socket.request<Pedalboard>('currentPedalboard'));
         if (active.returnPresetId !== null && index.presets.some((p) => p.instanceId === active.returnPresetId)) {
-          await this.loadPreset(socket, active.returnPresetId);
+          await selectPreset(socket, active.returnPresetId);
         }
       });
       this.setActive(null);
@@ -390,21 +738,27 @@ export class PiPedalPreview {
   }
 
   /**
-   * Sets an input gain, output gain or noise gate control of the preview preset's Neural Amp Modeler. Without
-   * `commit` only the sound changes, as while a knob is dragged; a commit also saves the preset, so the levels
-   * carry over to the next capture.
+   * Sets a control of the preview preset: the Neural Amp Modeler's input gain, output gain or noise gate, or the
+   * backing-track player's levels. Without `commit` only the sound changes, as while a knob is dragged; a commit
+   * also saves the preset, so the levels carry over to the next capture or track.
    */
-  setNamControl(symbol: string, value: number, commit: boolean): Promise<PiPedalStatus | null> {
+  setControl(target: 'nam' | 'backing', symbol: string, value: number, commit: boolean): Promise<PiPedalStatus | null> {
     return this.serialize(async () => {
-      const range = Object.hasOwn(NAM_CONTROLS, symbol) ? NAM_CONTROLS[symbol] : undefined;
-      if (!range || !Number.isFinite(value)) throw new PiPedalError(`Unknown Neural Amp Modeler control "${symbol}".`);
+      const controls = target === 'backing' ? BACKING_CONTROLS : NAM_CONTROLS;
+      const range = Object.hasOwn(controls, symbol) ? controls[symbol] : undefined;
+      if (!range || !Number.isFinite(value)) throw new PiPedalError(`Unknown control "${symbol}".`);
       await this.withSocket(async (socket) => {
         if (!(await this.inPreview(socket))) {
-          throw new PiPedalError(`Press ▶ Rig on a model first. The knobs adjust the Neural Amp Modeler in PiPedal's "${PREVIEW_PRESET_NAME}" preset.`);
+          throw new PiPedalError(
+            target === 'backing'
+              ? 'Play a backing track first. The knobs adjust its player in PiPedal.'
+              : `Press ▶ Rig on a model first. The knobs adjust the Neural Amp Modeler in PiPedal's "${PREVIEW_PRESET_NAME}" preset.`,
+          );
         }
-        const nam = findNamPlugin(await socket.request<Pedalboard>('currentPedalboard'));
-        if (!nam) throw new PiPedalError(`PiPedal's "${PREVIEW_PRESET_NAME}" preset has no Neural Amp Modeler.`);
-        const body = { clientId: -1, instanceId: nam.instanceId, symbol, value: Math.min(range.max, Math.max(range.min, value)) };
+        const board = await socket.request<Pedalboard>('currentPedalboard');
+        const item = target === 'backing' ? findBackingPlayer(board) : findNamPlugin(board);
+        if (!item) throw new PiPedalError(`PiPedal's "${PREVIEW_PRESET_NAME}" preset is missing that plugin; play a capture or track again to restore it.`);
+        const body = { clientId: -1, instanceId: item.instanceId, symbol, value: Math.min(range.max, Math.max(range.min, value)) };
         if (commit) {
           socket.send('setControl', body);
           socket.send('saveCurrentPreset', null);
@@ -420,14 +774,36 @@ export class PiPedalPreview {
 
   private async inPreview(socket: PiPedalSocket): Promise<boolean> {
     const index = await socket.request<PresetIndex>('getPresets');
+    await this.adoptPlayPreset(socket, index);
     return this.active !== null && index.selectedInstanceId === this.active.presetId;
+  }
+
+  /** The Play preset chosen in PiPedal's own UI is as good as one this app opened, though Stop has nowhere to return. */
+  private async adoptPlayPreset(socket: PiPedalSocket, index: PresetIndex): Promise<void> {
+    if (this.active && index.selectedInstanceId === this.active.presetId) return;
+    if (index.presets.find((p) => p.instanceId === index.selectedInstanceId)?.name !== PREVIEW_PRESET_NAME) return;
+    const item = findNamPlugin(await socket.request<Pedalboard>('currentPedalboard'));
+    const model = item ? this.pathProperty(item, NAM_MODEL_FILE_URI) : null;
+    this.setActive({
+      ...this.captureInfo(model),
+      preset: PREVIEW_PRESET_NAME,
+      returnPreset: null,
+      presetId: index.selectedInstanceId,
+      returnPresetId: null,
+      file: model ?? '',
+    });
   }
 
   /** Loads the preview preset, creating it the first time, and tells which preset Stop should return to. */
   private async enterPreviewPreset(
     socket: PiPedalSocket,
   ): Promise<{ presetId: number; returnPresetId: number | null; returnPreset: string | null }> {
-    const index = await socket.request<PresetIndex>('getPresets');
+    let index = await socket.request<PresetIndex>('getPresets');
+    const old = index.presets.find((p) => p.name === OLD_PREVIEW_PRESET_NAME);
+    if (old && !index.presets.some((p) => p.name === PREVIEW_PRESET_NAME)) {
+      await socket.request('renamePresetItem', { clientId: -1, instanceId: old.instanceId, name: PREVIEW_PRESET_NAME });
+      index = await socket.request<PresetIndex>('getPresets');
+    }
     const existing = index.presets.find((p) => p.name === PREVIEW_PRESET_NAME);
     if (existing && index.selectedInstanceId === existing.instanceId) {
       const previous = this.active?.presetId === existing.instanceId ? this.active : null;
@@ -438,13 +814,9 @@ export class PiPedalPreview {
       };
     }
     const current = index.presets.find((p) => p.instanceId === index.selectedInstanceId);
-    if (index.presetChanged) {
-      throw new PiPedalError(
-        `PiPedal's preset "${current?.name ?? ''}" has unsaved changes. Save it in PiPedal (or reload it to discard them) first: ▶ Rig switches to the "${PREVIEW_PRESET_NAME}" preset, which would lose them.`,
-      );
-    }
+    await leaveCurrentPreset(socket, index, `▶ Rig switches to the "${PREVIEW_PRESET_NAME}" preset`);
     const presetId = existing?.instanceId ?? (await this.createPreviewPreset(socket, index));
-    await this.loadPreset(socket, presetId);
+    await selectPreset(socket, presetId);
     return { presetId, returnPresetId: index.selectedInstanceId, returnPreset: current?.name ?? null };
   }
 
@@ -454,7 +826,7 @@ export class PiPedalPreview {
    */
   private async createPreviewPreset(socket: PiPedalSocket, index: PresetIndex): Promise<number> {
     socket.send('updateCurrentPedalboard', { clientId: -1, pedalboard: await this.buildPreviewBoard(socket) });
-    await this.waitFor(
+    await waitUntil(
       async () => (await socket.request<Pedalboard>('currentPedalboard')).name === PREVIEW_PRESET_NAME,
       `PiPedal did not accept the "${PREVIEW_PRESET_NAME}" pedalboard.`,
     );
@@ -467,82 +839,66 @@ export class PiPedalPreview {
     });
   }
 
-  /** The loaded preview preset's pedalboard, rebuilt if its File Player or NAM was removed or reordered. */
+  /**
+   * The loaded Play preset's pedalboard, rebuilt if its sample File Player → amp → Cab IR → backing-track File Player
+   * chain was changed. Blocks that are still there, pedals and effects included, keep their settings and MIDI bindings.
+   */
   private async previewBoard(socket: PiPedalSocket): Promise<Pedalboard> {
     let board = await socket.request<Pedalboard>('currentPedalboard');
-    if (!findNamPlugin(board) || !findPlayer(board)?.beforeNam) {
-      socket.send('updateCurrentPedalboard', { clientId: -1, pedalboard: await this.buildPreviewBoard(socket) });
-      await this.waitFor(async () => {
+    const complete = (b: Pedalboard) => {
+      const layout = playLayout(b);
+      return Boolean(layout.sample && layout.amp && layout.cab && layout.backing);
+    };
+    if (!complete(board)) {
+      socket.send('updateCurrentPedalboard', { clientId: -1, pedalboard: await this.buildPreviewBoard(socket, board) });
+      await waitUntil(async () => {
         board = await socket.request<Pedalboard>('currentPedalboard');
-        return Boolean(findNamPlugin(board) && findPlayer(board)?.beforeNam);
+        return complete(board);
       }, `PiPedal did not accept the "${PREVIEW_PRESET_NAME}" pedalboard.`);
       socket.send('saveCurrentPreset', null);
     }
-    for (const item of [findPlayer(board)!.item, findNamPlugin(board)!]) {
+    for (const item of [findPlayer(board)!.item, findNamPlugin(board)!, findBackingPlayer(board)!]) {
       if (item.isEnabled === false) socket.send('setPedalboardItemEnable', { clientId: -1, instanceId: item.instanceId, enabled: true });
     }
     return board;
   }
 
-  private async buildPreviewBoard(socket: PiPedalSocket): Promise<unknown> {
+  /**
+   * Sample File Player → pedals → amp → effects → Cab IR → backing-track File Player, reusing the blocks of
+   * `existing`. A new Cab IR starts bypassed: through a guitar amp's speaker, the speaker is the cabinet.
+   */
+  private async buildPreviewBoard(socket: PiPedalSocket, existing?: Pedalboard): Promise<unknown> {
     const plugins = await socket.request<PluginInfo[]>('plugins');
-    const item = (uri: string, instanceId: number) => {
-      const plugin = plugins.find((p) => p.uri === uri);
-      if (!plugin) throw new PiPedalError(`PiPedal doesn't have the plugin ${uri}. Install ToobAmp on the PiPedal machine.`);
-      return {
-        instanceId,
-        uri,
-        isEnabled: true,
-        controlValues: plugin.controls.map((c) => ({ key: c.symbol, value: c.default_value })),
-        pluginName: plugin.name,
-        midiBindings: [],
-        midiChannelBinding: null,
-        stateUpdateCount: 0,
-        lv2State: [false, {}],
-        lilvPresetUri: '',
-        pathProperties: {},
-        title: '',
-        useModUi: false,
-        iconColor: '',
-        sideChainInputId: -1,
-      };
-    };
+    let nextId = Math.max(existing?.nextInstanceId ?? 1, ...[...walk(existing?.items ?? [])].map((i) => i.instanceId + 1));
+    const fresh = (uri: string, title: string) => newPluginItem(plugins, uri, title, nextId++);
+    const layout = existing ? playLayout(existing) : { pre: [], post: [] };
+    const players = existing ? [...walk(existing.items ?? [])].filter((i) => i.uri === PLAYER_PLUGIN_URI) : [];
+    const sample = layout.sample ?? players.find((i) => i.title !== BACKING_PLAYER_TITLE) ?? fresh(PLAYER_PLUGIN_URI, SAMPLE_PLAYER_TITLE);
+    const backing = layout.backing ?? players.find((i) => i !== sample) ?? fresh(PLAYER_PLUGIN_URI, BACKING_PLAYER_TITLE);
+    const amp = layout.amp ?? fresh(NAM_PLUGIN_URI, '');
+    const cab = layout.cab ?? { ...fresh(CAB_IR_URI, ''), isEnabled: false };
     return {
+      ...(existing ?? { input_volume_db: 0, output_volume_db: 0, snapshots: [], selectedSnapshot: -1 }),
       name: PREVIEW_PRESET_NAME,
-      input_volume_db: 0,
-      output_volume_db: 0,
-      items: [item(PLAYER_PLUGIN_URI, 1), item(NAM_PLUGIN_URI, 2)],
-      nextInstanceId: 3,
-      snapshots: [],
-      selectedSnapshot: -1,
-      selectedPlugin: 2,
+      items: playItems({ ...layout, sample, amp, cab, backing: { ...backing, title: BACKING_PLAYER_TITLE } }),
+      nextInstanceId: nextId,
+      selectedPlugin: amp.instanceId,
     };
-  }
-
-  /** PiPedal doesn't answer loadPreset, so this waits until the preset is selected. */
-  private async loadPreset(socket: PiPedalSocket, instanceId: number): Promise<void> {
-    socket.send('loadPreset', instanceId);
-    await this.waitFor(
-      async () => (await socket.request<PresetIndex>('getPresets')).selectedInstanceId === instanceId,
-      "PiPedal did not switch presets.",
-    );
-  }
-
-  private async waitFor(done: () => Promise<boolean>, message: string): Promise<void> {
-    const deadline = Date.now() + 5000;
-    while (Date.now() < deadline) {
-      if (await done()) return;
-      await sleep(150);
-    }
-    throw new PiPedalError(message);
   }
 
   private statusUnlocked(): Promise<PiPedalStatus> {
     return this.withSocket(async (socket) => {
       const index = await socket.request<PresetIndex>('getPresets');
       if (this.active && index.selectedInstanceId !== this.active.presetId) this.setActive(null);
+      await this.adoptPlayPreset(socket, index);
       const board = await socket.request<Pedalboard>('currentPedalboard');
       const item = findNamPlugin(board);
+      // A model loaded in PiPedal's own UI replaces the one this app loaded.
+      const loaded = item ? this.pathProperty(item, NAM_MODEL_FILE_URI) : null;
+      if (this.active && this.active.slot !== 'pedal' && loaded && loaded !== this.active.file) {
+        const { preset, returnPreset, presetId, returnPresetId } = this.active;
+        this.setActive({ ...this.captureInfo(loaded), preset, returnPreset, presetId, returnPresetId, file: loaded });
+      }
       const player = findPlayer(board);
       const cab = findCab(board);
       const sampleFile = player ? this.pathProperty(player.item, PLAYER_FILE_URI) : null;
@@ -565,6 +921,7 @@ export class PiPedalPreview {
           ? { title: cab.item.title || cab.item.pluginName || 'Cab IR', enabled: cab.item.isEnabled !== false, afterNam: cab.afterNam }
           : null,
         namControls: this.active && item ? namControlValues(item) : null,
+        backing: this.active ? await this.backingStatus(socket, board) : null,
         preview: this.publicPreview(),
       };
     });
@@ -583,15 +940,23 @@ export class PiPedalPreview {
     if (player.item.isEnabled === false) {
       throw new PiPedalError('TooB File Player is bypassed in PiPedal. Turn it on to play sample tracks.');
     }
-    const file = await this.sampleFile(name);
-    const instanceId = player.item.instanceId;
+    await this.playFromStart(socket, player.item, await this.sampleFile(name));
+  }
+
+  /** Loads `file` into a File Player, or rewinds it if already loaded, and plays it from the start. */
+  private async playFromStart(socket: PiPedalSocket, player: PedalboardItem, file: string): Promise<void> {
+    const instanceId = player.instanceId;
     // Loading a file, or Stop, cues it paused at the start. Play toggles play/pause, so it is only sent once cued.
-    if (this.pathProperty(player.item, PLAYER_FILE_URI) !== file) {
+    if (this.pathProperty(player, PLAYER_FILE_URI) !== file) {
       await socket.request('setPatchProperty', { instanceId, propertyUri: PLAYER_FILE_URI, value: { otype_: 'Path', value: file } });
     } else {
       await this.trigger(socket, instanceId, 'stop');
     }
     await sleep(300);
+    await this.playWhenCued(socket, instanceId);
+  }
+
+  private async playWhenCued(socket: PiPedalSocket, instanceId: number): Promise<void> {
     const cued = await this.waitForPlayerState(socket, instanceId, (s) => s !== PlayerState.Playing && s !== PlayerState.CuePlayingThenPlay);
     if (cued === PlayerState.Error) throw this.playerError();
     if (cued === null) throw this.playerStuckError();
@@ -609,18 +974,160 @@ export class PiPedalPreview {
 
   private playerError(): PiPedalError {
     return new PiPedalError(
-      "TooB File Player couldn't load the sample track. It decodes audio files with ffmpeg; install it on the PiPedal machine with: sudo apt install ffmpeg",
+      "TooB File Player couldn't load the track. It decodes audio files with ffmpeg; install it on the PiPedal machine with: sudo apt install ffmpeg",
     );
   }
 
   private playerStuckError(): PiPedalError {
     return new PiPedalError(
-      'TooB File Player never finished loading the sample track. Its loader thread needs permission to raise its priority: add LimitNICE=-20 to the pipedald service (see README) and restart PiPedal.',
+      'TooB File Player never finished loading the track. Its loader thread needs permission to raise its priority: add LimitNICE=-20 to the pipedald service (see README) and restart PiPedal.',
     );
   }
 
+  /** The preview preset's pedalboard, switching to the preset first (keeping its capture) if another one is loaded. */
+  private async enterPreview(socket: PiPedalSocket): Promise<Pedalboard> {
+    if (await this.inPreview(socket)) return this.previewBoard(socket);
+    const entered = await this.enterPreviewPreset(socket);
+    const board = await this.previewBoard(socket);
+    const model = this.pathProperty(findNamPlugin(board)!, NAM_MODEL_FILE_URI);
+    this.setActive({ ...this.captureInfo(model), preset: PREVIEW_PRESET_NAME, file: model ?? '', ...entered });
+    return board;
+  }
+
+  /** Plays a backing track from the start in the preview preset's File Player after the NAM, mixed with the guitar. */
+  playBacking(file: string): Promise<PiPedalStatus> {
+    return this.serialize(async () => {
+      await this.withSocket(async (socket) => {
+        const board = await this.enterPreview(socket);
+        await this.playFromStart(socket, findBackingPlayer(board)!, file);
+      });
+      return this.statusUnlocked();
+    });
+  }
+
+  /** Play (resume), pause, stop (back to the start, paused), restart, or seek to `position` seconds. */
+  backingTransport(action: BackingTransport, position?: number): Promise<PiPedalStatus> {
+    return this.serialize(async () => {
+      await this.withSocket(async (socket) => {
+        const player = await this.loadedBackingPlayer(socket);
+        const id = player.instanceId;
+        if (action === 'seek') {
+          if (position === undefined || !Number.isFinite(position) || position < 0) throw new PiPedalError('Invalid position.');
+          await socket.request('setPatchProperty', { instanceId: id, propertyUri: PLAYER_SEEK_URI, value: position });
+        } else if (action === 'restart') {
+          await this.trigger(socket, id, 'stop');
+          await sleep(300);
+          await this.playWhenCued(socket, id);
+        } else if (action === 'play') {
+          // Play toggles, so it is only sent when the track isn't already playing.
+          const state = await socket.readOutputPort(id, 'state');
+          if (state !== PlayerState.Playing && state !== PlayerState.CuePlayingThenPlay) await this.trigger(socket, id, 'play');
+        } else {
+          await this.trigger(socket, id, action);
+        }
+      });
+      return this.statusUnlocked();
+    });
+  }
+
+  /**
+   * MIDI learn: waits for the next note or controller message and binds it to the backing-track player's play
+   * (play/pause), pause or stop trigger. The binding is saved in the preview preset, so PiPedal handles the
+   * footswitch on its own.
+   */
+  learnBackingMidi(action: BackingMidiAction): Promise<PiPedalStatus> {
+    return this.serialize(async () => {
+      await this.withSocket(async (socket) => {
+        await this.loadedBackingPlayer(socket);
+        const event = await socket.listenForMidi(MIDI_LEARN_MS);
+        if (!event) {
+          throw new PiPedalError(
+            `No MIDI message arrived within ${MIDI_LEARN_MS / 1000} seconds. Check that your controller is selected under Settings → MIDI Input in PiPedal.`,
+          );
+        }
+        const isNote = (event.status & 0xf0) !== 0xb0;
+        const binding: MidiBinding = {
+          symbol: action,
+          channel: -1,
+          bindingType: isNote ? BINDING_TYPE_NOTE : BINDING_TYPE_CONTROL,
+          note: isNote ? event.data1 : 72,
+          control: isNote ? 1 : event.data1,
+          minControlValue: 0,
+          maxControlValue: 127,
+          minValue: 0,
+          maxValue: 1,
+          rotaryScale: 1,
+          linearControlType: 0,
+          // Trigger on the rising edge: a note-on, or a controller crossing the middle.
+          switchControlType: 0,
+        };
+        const sameInput = (b: MidiBinding) =>
+          b.bindingType === binding.bindingType && (isNote ? b.note === binding.note : b.control === binding.control);
+        await this.updateBackingBindings(socket, (bindings) => [...bindings.filter((b) => b.symbol !== action && !sameInput(b)), binding]);
+      });
+      return this.statusUnlocked();
+    });
+  }
+
+  clearBackingMidi(action: BackingMidiAction): Promise<PiPedalStatus> {
+    return this.serialize(async () => {
+      await this.withSocket(async (socket) => {
+        await this.loadedBackingPlayer(socket);
+        await this.updateBackingBindings(socket, (bindings) => bindings.filter((b) => b.symbol !== action));
+      });
+      return this.statusUnlocked();
+    });
+  }
+
+  /** The backing-track player, when the preview preset is loaded. */
+  private async loadedBackingPlayer(socket: PiPedalSocket): Promise<PedalboardItem> {
+    const player = (await this.inPreview(socket)) ? findBackingPlayer(await socket.request<Pedalboard>('currentPedalboard')) : undefined;
+    if (!player) throw new PiPedalError(`Play a backing track first: it plays in PiPedal's "${PREVIEW_PRESET_NAME}" preset.`);
+    return player;
+  }
+
+  private async updateBackingBindings(socket: PiPedalSocket, change: (bindings: MidiBinding[]) => MidiBinding[]): Promise<void> {
+    const board = await socket.request<Pedalboard>('currentPedalboard');
+    const player = findBackingPlayer(board)!;
+    player.midiBindings = change((player.midiBindings ?? []).filter((b) => b.bindingType !== 0));
+    const wanted = JSON.stringify(player.midiBindings);
+    socket.send('updateCurrentPedalboard', { clientId: -1, pedalboard: board });
+    await waitUntil(async () => {
+      const updated = findBackingPlayer(await socket.request<Pedalboard>('currentPedalboard'));
+      return JSON.stringify((updated?.midiBindings ?? []).filter((b) => b.bindingType !== 0)) === wanted;
+    }, 'PiPedal did not accept the MIDI binding.');
+    socket.send('saveCurrentPreset', null);
+    await socket.request('getPresets');
+  }
+
+  private async backingStatus(socket: PiPedalSocket, board: Pedalboard): Promise<BackingStatus | null> {
+    const player = findBackingPlayer(board);
+    if (!player) return null;
+    const file = this.pathProperty(player, PLAYER_FILE_URI);
+    const [state, position, duration] = file
+      ? await Promise.all(['state', 'position', 'duration'].map((key) => socket.readOutputPort(player.instanceId, key)))
+      : [null, null, null];
+    const midi = Object.fromEntries(
+      BACKING_MIDI_ACTIONS.map((action) => {
+        const binding = player.midiBindings?.find((b) => b.symbol === action && b.bindingType !== 0);
+        return [action, binding ? midiBindingLabel(binding) : null];
+      }),
+    ) as Record<BackingMidiAction, string | null>;
+    return {
+      instanceId: player.instanceId,
+      enabled: player.isEnabled !== false,
+      file,
+      state,
+      playing: state === PlayerState.Playing || state === PlayerState.CuePlayingThenPlay,
+      position,
+      duration,
+      levels: Object.fromEntries(Object.entries(BACKING_CONTROLS).map(([symbol, range]) => [symbol, controlValue(player, symbol, range.default)])),
+      midi,
+    };
+  }
+
   /** TooB File Player's transport ports are triggers: they act on a 0 → 1 change. */
-  private async trigger(socket: PiPedalSocket, instanceId: number, symbol: 'play' | 'stop'): Promise<void> {
+  private async trigger(socket: PiPedalSocket, instanceId: number, symbol: BackingMidiAction): Promise<void> {
     socket.send('previewControl', { clientId: -1, instanceId, symbol, value: 1 });
     await sleep(100);
     socket.send('previewControl', { clientId: -1, instanceId, symbol, value: 0 });
@@ -646,11 +1153,18 @@ export class PiPedalPreview {
     return path.dirname(file) === this.sampleDir;
   }
 
+  /** Where a recording of the player's guitar is kept, so it plays as a sample track. */
+  guitarTrackFile(name: string): string {
+    if (!GUITAR_TRACK_NAME.test(name)) throw new PiPedalError(`Unknown guitar recording "${name}".`);
+    return path.join(this.sampleDir, `${name}.wav`);
+  }
+
   /** Copies a TONE3000 DI clip into TooB File Player's folder, downloading it the first time. */
   private async sampleFile(name: string): Promise<string> {
     if (!SAMPLE_NAME.test(name) || name.includes('..')) throw new PiPedalError(`Unknown sample track "${name}".`);
     const file = path.join(this.sampleDir, `${name}.wav`);
     if (fs.existsSync(file)) return file;
+    if (GUITAR_TRACK_NAME.test(name)) throw new PiPedalError("That guitar recording isn't there any more. Record it again under Your guitars in Play.");
     const response = await fetch(`${SAMPLE_BASE_URL}/${encodeURIComponent(name)}.wav`);
     if (!response.ok) throw new PiPedalError(`Sample track "${name}" isn't available (HTTP ${response.status}).`);
     const data = Buffer.from(await response.arrayBuffer());
@@ -681,9 +1195,9 @@ export class PiPedalPreview {
     }
   }
 
-  private writePreviewFile(modelId: number, name: string, data: Buffer): string {
+  private writePreviewFile(key: string, name: string, data: Buffer): string {
     fs.mkdirSync(this.previewDir, { recursive: true, mode: 0o775 });
-    const file = path.join(this.previewDir, `${modelId} - ${safeFilenameEncode(name).slice(0, 120)}.nam`);
+    const file = path.join(this.previewDir, `${key} - ${safeFilenameEncode(name).slice(0, 120)}.nam`);
     if (!fs.existsSync(file)) {
       const part = `${file}.part`;
       fs.writeFileSync(part, data, { mode: 0o664 });
@@ -693,13 +1207,15 @@ export class PiPedalPreview {
     return file;
   }
 
-  private prunePreviewFiles(): void {
+  /** Keeps the newest preview files, and those the Play preset's pedals and amp use. */
+  private prunePreviewFiles(board: Pedalboard): void {
+    const used = new Set([this.active?.file, ...[...walk(board.items ?? [])].map((item) => this.pathProperty(item, NAM_MODEL_FILE_URI))]);
     try {
       const files = fs
         .readdirSync(this.previewDir)
         .filter((f) => f.endsWith('.nam'))
         .map((f) => path.join(this.previewDir, f))
-        .filter((f) => f !== this.active?.file)
+        .filter((f) => !used.has(f))
         .map((f) => ({ f, mtime: fs.statSync(f).mtimeMs }))
         .sort((a, b) => b.mtime - a.mtime);
       for (const { f } of files.slice(MAX_PREVIEW_FILES - 1)) fs.rmSync(f, { force: true });
@@ -708,10 +1224,52 @@ export class PiPedalPreview {
     }
   }
 
+  /** The capture this app last loaded, kept after Stop so it can be named again when the preview preset comes back. */
+  private get lastCaptureFile(): string {
+    return path.join(this.config.dataDir, 'pipedal-last-capture.json');
+  }
+
+  private rememberCapture(file: string, info: CaptureInfo): void {
+    try {
+      fs.writeFileSync(this.lastCaptureFile, JSON.stringify({ file, info }));
+    } catch {
+      // Without it, the capture is named from its file.
+    }
+  }
+
+  /** The capture this app last loaded for a preview, while its file is still there. */
+  lastCapture(): { file: string; info: CaptureInfo } | null {
+    try {
+      const last = JSON.parse(fs.readFileSync(this.lastCaptureFile, 'utf8')) as { file: string; info: CaptureInfo };
+      return fs.existsSync(last.file) ? last : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** What is known about a capture file in the preview preset's Neural Amp Modeler. */
+  private captureInfo(file: string | null): CaptureInfo {
+    if (file) {
+      try {
+        const last = JSON.parse(fs.readFileSync(this.lastCaptureFile, 'utf8')) as { file: string; info: CaptureInfo };
+        if (last.file === file) return last.info;
+      } catch {
+        // Fall back to the file name.
+      }
+    }
+    return { toneId: 0, toneTitle: '', gear: '', modelId: 0, modelName: file ? captureName(file, path.dirname(file) === this.previewDir) : 'no capture loaded yet' };
+  }
+
   private publicPreview(): PreviewInfo | null {
     if (!this.active) return null;
-    const { toneId, toneTitle, gear, modelId, modelName, preset, returnPreset } = this.active;
-    return { toneId, toneTitle, gear, modelId, modelName, preset, returnPreset };
+    const { toneId, toneTitle, gear, modelId, modelName, curatedModelId, slot, preset, returnPreset } = this.active;
+    return { toneId, toneTitle, gear, modelId, modelName, curatedModelId, slot, preset, returnPreset };
+  }
+
+  /** What is known about a capture file in the Play preset. */
+  captureInfoFor(file: string): CaptureInfo {
+    if (this.active && this.active.file === file) return this.active;
+    return this.captureInfo(file);
   }
 
   private async withSocket<T>(fn: (socket: PiPedalSocket) => Promise<T>): Promise<T> {

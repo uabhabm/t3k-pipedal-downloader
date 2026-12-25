@@ -1,22 +1,35 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DEFAULT_INPUTS } from 'neural-amp-modeler-wasm';
 import { api } from '../api.ts';
-import type { Model, PiPedalStatus, Tone } from '../types.ts';
+import type { GuitarTracks, Model, PiPedalStatus, Tone } from '../types.ts';
 import { Knob } from './Knob.tsx';
 
 const POLL_MS = 10_000;
 const SAMPLE_POLL_MS = 2_000;
+/** Backing tracks show their play position, and footswitches can change their state at any time. */
+const BACKING_POLL_MS = 1_000;
 const SOURCE_KEY = 't3k.rigSource';
 
 /** TONE3000's DI clips; the server fetches the same files for PiPedal's TooB File Player. */
 export const SAMPLE_NAMES = DEFAULT_INPUTS.map((input) => input.name);
 const DEFAULT_SAMPLE = DEFAULT_INPUTS.find((input) => input.default)?.name ?? SAMPLE_NAMES[0];
 
+/** Recordings of the player's guitars, which play like sample tracks. */
+const GUITAR_TRACK = /^di-[a-z0-9]{1,20}-(neck|middle|bridge|bridge-middle|middle-neck)$/;
+
+/** Opens an app tab given as the event's detail, e.g. 'play'. */
+export const OPEN_TAB_EVENT = 't3k:open-tab';
+/** Sent when a guitar recording is made, renamed or removed, so sample track lists fetch them again. */
+export const GUITAR_TRACKS_EVENT = 't3k:guitar-tracks';
+
 export interface PiPedalPreviewState {
   status: PiPedalStatus | null;
   /** True when PiPedal answers, so ▶ Rig can switch it to the preview preset. */
   ready: boolean;
   busyModelId: number | null;
+  busyCuratedId: string | null;
+  /** True while a capture loads or the preview stops. */
+  busy: boolean;
   error: string | null;
   /** What plays through the capture: '' for the guitar, otherwise a sample track name. */
   source: string;
@@ -26,14 +39,22 @@ export interface PiPedalPreviewState {
   sampleBusy: boolean;
   /** Plays a model of the hook's tone, or of forTone. */
   play: (model: Model, forTone?: Tone) => void;
+  /** Plays a capture from the curated amp library; resolves to whether PiPedal loaded it. */
+  playCurated: (modelId: string) => Promise<boolean>;
   stop: () => void;
   playSample: () => void;
   stopSample: () => void;
-  /** Sets a Neural Amp Modeler control in the preview preset; only a commit is saved. */
-  setControl: (symbol: string, value: number, commit: boolean) => void;
+  /** Sets a Neural Amp Modeler (or backing-track player) control in the preview preset; only a commit is saved. */
+  setControl: (symbol: string, value: number, commit: boolean, target?: ControlTarget) => void;
+  /** Runs another PiPedal request (backing-track transport, MIDI learn, ...); `busyAction` is `key` meanwhile. */
+  runAction: (key: string, action: () => Promise<PiPedalStatus>) => void;
+  busyAction: string | null;
 }
 
+type ControlTarget = 'nam' | 'backing';
+
 interface ControlChange {
+  target: ControlTarget;
   symbol: string;
   value: number;
   commit: boolean;
@@ -41,13 +62,90 @@ interface ControlChange {
 
 function storedSource(): string {
   const value = localStorage.getItem(SOURCE_KEY);
-  return value === null ? DEFAULT_SAMPLE : value === '' || SAMPLE_NAMES.includes(value) ? value : DEFAULT_SAMPLE;
+  return value === null ? DEFAULT_SAMPLE : value === '' || SAMPLE_NAMES.includes(value) || GUITAR_TRACK.test(value) ? value : DEFAULT_SAMPLE;
+}
+
+/** Choosing a curated capture for one of the Record tab's guitars. */
+export interface AmpPick {
+  label: string;
+  currentModelId: string | null;
+  pick: (modelId: string) => Promise<void>;
+}
+
+/** The PiPedal preview, or with `pickFor`, a stand-in whose ▶ Rig loads the capture into that guitar's amp instead. */
+export function usePickablePreview(visible: boolean, pickFor?: AmpPick): { preview: PiPedalPreviewState; pickError: string | null } {
+  const [pickBusy, setPickBusy] = useState<string | null>(null);
+  const [pickError, setPickError] = useState<string | null>(null);
+  const livePreview = usePiPedalPreview(null, visible && !pickFor);
+  if (!pickFor) return { preview: livePreview, pickError: null };
+  return {
+    pickError,
+    preview: {
+      ...livePreview,
+      ready: true,
+      busy: pickBusy !== null,
+      busyCuratedId: pickBusy,
+      status: {
+        reachable: true,
+        preview: pickFor.currentModelId
+          ? { toneId: 0, toneTitle: '', gear: '', modelId: 0, modelName: '', curatedModelId: pickFor.currentModelId, preset: '', returnPreset: null }
+          : null,
+      },
+      playCurated: async (modelId) => {
+        setPickBusy(modelId);
+        setPickError(null);
+        try {
+          await pickFor.pick(modelId);
+          return true;
+        } catch (e) {
+          setPickError((e as Error).message);
+          return false;
+        } finally {
+          setPickBusy(null);
+        }
+      },
+    },
+  };
+}
+
+/** The banner while a tab picks an amp for the backing track or a recording's guitar, with a way to the other amp tab. */
+export function AmpPickBanner({
+  pickFor,
+  onReturn,
+  other,
+}: {
+  pickFor?: AmpPick;
+  onReturn: () => void;
+  other?: { label: string; go: () => void };
+}) {
+  return (
+    <div className="info small curated-return">
+      <span>
+        {pickFor ? `Pick a capture with ▶ Rig for ${pickFor.label} of your recording.` : 'Pick a capture with ▶ Rig to play your backing track through it.'}
+        {other && (
+          <>
+            {' '}
+            Or choose from{' '}
+            <button className="link small" onClick={other.go}>
+              {other.label}
+            </button>
+            .
+          </>
+        )}
+      </span>
+      <button className="link small" onClick={onReturn}>
+        {pickFor ? '← Back to recording' : '← Back to backing track'}
+      </button>
+    </div>
+  );
 }
 
 export function usePiPedalPreview(tone: Tone | null, enabled: boolean): PiPedalPreviewState {
   const [status, setStatus] = useState<PiPedalStatus | null>(null);
   const [busyModelId, setBusyModelId] = useState<number | null>(null);
+  const [busyCuratedId, setBusyCuratedId] = useState<string | null>(null);
   const [sampleBusy, setSampleBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [source, setSourceState] = useState(storedSource);
 
@@ -60,21 +158,25 @@ export function usePiPedalPreview(tone: Tone | null, enabled: boolean): PiPedalP
   }, []);
 
   const samplePlaying = Boolean(status?.sample?.playing);
+  const backingPlaying = Boolean(status?.backing?.playing);
   useEffect(() => {
     if (!enabled) return;
     void refresh();
-    const timer = window.setInterval(() => void refresh(), samplePlaying ? SAMPLE_POLL_MS : POLL_MS);
+    const ms = backingPlaying ? BACKING_POLL_MS : samplePlaying ? SAMPLE_POLL_MS : POLL_MS;
+    const timer = window.setInterval(() => void refresh(), ms);
     return () => window.clearInterval(timer);
-  }, [enabled, refresh, samplePlaying]);
+  }, [enabled, refresh, samplePlaying, backingPlaying]);
 
-  const run = async (action: () => Promise<PiPedalStatus>, setBusy: (busy: boolean) => void) => {
+  const run = async (action: () => Promise<PiPedalStatus>, setBusy: (busy: boolean) => void): Promise<boolean> => {
     setBusy(true);
     setError(null);
     try {
       setStatus(await action());
+      return true;
     } catch (e) {
       setError((e as Error).message);
       void refresh();
+      return false;
     } finally {
       setBusy(false);
     }
@@ -89,7 +191,7 @@ export function usePiPedalPreview(tone: Tone | null, enabled: boolean): PiPedalP
     if (!change) return;
     pending.busy = true;
     try {
-      const result = await api.setPiPedalControl(change.symbol, change.value, change.commit);
+      const result = await api.setPiPedalControl(change.symbol, change.value, change.commit, change.target);
       if (result) setStatus(result);
     } catch (e) {
       setError((e as Error).message);
@@ -101,11 +203,15 @@ export function usePiPedalPreview(tone: Tone | null, enabled: boolean): PiPedalP
 
   const sampleReady = Boolean(status?.preview && status.player);
   const sample = source || undefined;
+  // With a backing track playing the guitar plays along live, so a new capture doesn't start the sample track.
+  const captureSample = backingPlaying ? undefined : sample;
 
   return {
     status,
     ready: Boolean(status?.reachable),
     busyModelId,
+    busyCuratedId,
+    busy: busyModelId !== null || busyCuratedId !== null,
     error,
     source,
     setSource: (value) => {
@@ -121,20 +227,43 @@ export function usePiPedalPreview(tone: Tone | null, enabled: boolean): PiPedalP
       const target = forTone ?? tone;
       if (!target) return;
       void run(
-        () => api.playOnPiPedal(model.id, target.id, target.title, target.gear, sample),
+        () => api.playOnPiPedal(model.id, target.id, target.title, target.gear, captureSample),
         (busy) => setBusyModelId(busy ? model.id : null),
       );
     },
-    stop: () => void run(() => api.stopPiPedalPreview(), (busy) => setBusyModelId(busy ? (status?.preview?.modelId ?? -1) : null)),
+    playCurated: (modelId) =>
+      run(
+        () => api.playCuratedOnPiPedal(modelId, captureSample),
+        (busy) => setBusyCuratedId(busy ? modelId : null),
+      ),
+    stop: () => {
+      const activeCurated = status?.preview?.curatedModelId;
+      const activeModel = status?.preview?.modelId;
+      void run(
+        () => api.stopPiPedalPreview(),
+        (busy) => {
+          if (!busy) {
+            setBusyCuratedId(null);
+            setBusyModelId(null);
+            return;
+          }
+          if (activeCurated) setBusyCuratedId(activeCurated);
+          else setBusyModelId(activeModel ?? -1);
+        },
+      );
+    },
     playSample: () => sample && sampleReady && void run(() => api.playPiPedalSample(sample), setSampleBusy),
     stopSample: () => void run(() => api.stopPiPedalSample(), setSampleBusy),
-    setControl: (symbol, value, commit) => {
+    setControl: (symbol, value, commit, target = 'nam') => {
       const queue = controls.current.queue;
       const last = queue.at(-1);
-      if (last && last.symbol === symbol && !last.commit) queue[queue.length - 1] = { symbol, value, commit };
-      else queue.push({ symbol, value, commit });
+      const change = { target, symbol, value, commit };
+      if (last && last.target === target && last.symbol === symbol && !last.commit) queue[queue.length - 1] = change;
+      else queue.push(change);
       void sendControls();
     },
+    runAction: (key, action) => void run(action, (busy) => setBusyAction(busy ? key : null)),
+    busyAction,
   };
 }
 
@@ -173,9 +302,30 @@ function NamControls({ preview }: { preview: PiPedalPreviewState }) {
   );
 }
 
-function SourcePicker({ preview }: { preview: PiPedalPreviewState }) {
+/** The player's guitar recordings, fetched again when one is made, renamed or removed. */
+function useGuitarTracks(): GuitarTracks[] | null {
+  const [tracks, setTracks] = useState<GuitarTracks[] | null>(null);
+  useEffect(() => {
+    const load = () => void api.guitarTracks().then(setTracks, () => setTracks((t) => t ?? []));
+    load();
+    window.addEventListener(GUITAR_TRACKS_EVENT, load);
+    return () => window.removeEventListener(GUITAR_TRACKS_EVENT, load);
+  }, []);
+  return tracks;
+}
+
+export function SourcePicker({ preview }: { preview: PiPedalPreviewState }) {
   const { status, source, sampleReady, sampleBusy } = preview;
-  const playing = status?.sample?.playing ? status.sample.name : null;
+  const guitars = useGuitarTracks();
+  const trackLabel = (name: string) => {
+    for (const g of guitars ?? []) {
+      const track = g.tracks.find((t) => t.name === name);
+      if (track) return `${g.guitar}: ${track.label}`;
+    }
+    return name;
+  };
+  const playing = status?.sample?.playing ? trackLabel(status.sample.name) : null;
+  const unlisted = GUITAR_TRACK.test(source) && !guitars?.some((g) => g.tracks.some((t) => t.name === source));
 
   let note = null;
   if (source && !status?.preview) {
@@ -202,11 +352,33 @@ function SourcePicker({ preview }: { preview: PiPedalPreviewState }) {
       {source !== '' && (
         <>
           <select value={source} onChange={(e) => preview.setSource(e.target.value)} aria-label="Sample track">
-            {SAMPLE_NAMES.map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
+            {guitars?.length ? (
+              <>
+                <optgroup label="TONE3000 samples">
+                  {SAMPLE_NAMES.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </optgroup>
+                {guitars.map((g, i) => (
+                  <optgroup key={i} label={`${g.guitar} (your recordings)`}>
+                    {g.tracks.map((t) => (
+                      <option key={t.name} value={t.name}>
+                        {t.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </>
+            ) : (
+              SAMPLE_NAMES.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))
+            )}
+            {unlisted && <option value={source}>{guitars === null ? 'Your recording' : 'Removed recording'}</option>}
           </select>
           {sampleReady && (
             <>
@@ -261,7 +433,7 @@ export function RigPlayButton({ preview, model, tone }: { preview: PiPedalPrevie
   return (
     <button
       className={`btn small rig-play ${playing ? 'on' : ''}`}
-      disabled={preview.busyModelId !== null}
+      disabled={preview.busy}
       onClick={() => (playing ? preview.stop() : preview.play(model, tone))}
       title={playing ? 'Stop and restore the preset' : 'Play this capture through PiPedal and your rig'}
     >
@@ -271,7 +443,17 @@ export function RigPlayButton({ preview, model, tone }: { preview: PiPedalPrevie
 }
 
 /** Status of playing captures through PiPedal's Neural Amp Modeler and the audio interface on the Pi. */
-export function PiPedalBar({ preview, tone }: { preview: PiPedalPreviewState; tone?: Tone }) {
+export function PiPedalBar({
+  preview,
+  tone,
+  idle = 'Use ▶ Rig next to a model to hear it through your amp.',
+  sourcePicker = true,
+}: {
+  preview: PiPedalPreviewState;
+  tone?: Tone;
+  idle?: string;
+  sourcePicker?: boolean;
+}) {
   const { status, error } = preview;
   const active = status?.preview;
 
@@ -289,19 +471,23 @@ export function PiPedalBar({ preview, tone }: { preview: PiPedalPreviewState; to
       <>
         <span>
           Playing on PiPedal: <strong>{active.modelName}</strong>
-          {active.toneId !== tone?.id && <> from {active.toneTitle}</>}, in preset <strong>{active.preset}</strong>.
+          {active.toneTitle && active.toneId !== tone?.id && <> from {active.toneTitle}</>}, in preset{' '}
+          <strong>{active.preset}</strong>.
         </span>
-        <button className="btn small" disabled={preview.busyModelId !== null} onClick={preview.stop}>
+        <button className="link small" onClick={() => window.dispatchEvent(new CustomEvent(OPEN_TAB_EVENT, { detail: 'play' }))}>
+          Edit the rig in Play
+        </button>
+        <button className="btn small" disabled={preview.busy} onClick={preview.stop}>
           {active.returnPreset ? `Stop and return to ${active.returnPreset}` : 'Stop'}
         </button>
       </>
     );
   } else {
-    const previewPreset = status.previewPreset ?? 'TONE3000 Preview';
+    const previewPreset = status.previewPreset ?? 'TONE3000 Play';
     body = (
       <span>
-        Use <strong>▶ Rig</strong> next to a model to hear it through your amp. PiPedal switches to its{' '}
-        <strong>{previewPreset}</strong> preset (File Player → Neural Amp Modeler) and returns to{' '}
+        {idle} PiPedal switches to its{' '}
+        <strong>{previewPreset}</strong> preset (the rig on the Play tab) and returns to{' '}
         <strong>{status.preset}</strong> when you stop.
         {status.presetChanged && status.preset !== previewPreset && (
           <> Save the changes to <strong>{status.preset}</strong> in PiPedal first; switching presets would lose them.</>
@@ -316,7 +502,7 @@ export function PiPedalBar({ preview, tone }: { preview: PiPedalPreviewState; to
       <div className="pipedal-bar-body">{body}</div>
       {active && <CabNote gear={active.gear} cab={status?.cab} />}
       {active && <NamControls preview={preview} />}
-      {status?.reachable && <SourcePicker preview={preview} />}
+      {status?.reachable && sourcePicker && <SourcePicker preview={preview} />}
       {error && <div className="alert small">{error}</div>}
     </div>
   );

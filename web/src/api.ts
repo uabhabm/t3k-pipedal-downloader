@@ -1,18 +1,36 @@
 import type {
   Architecture,
   AudioSearchExample,
+  BackingLibraryInfo,
+  BackingMidiAction,
+  BackingSearchResult,
+  BackingTrack,
+  BackingTransport,
+  CuratedLibraryInfo,
   DeviceState,
   Format,
+  GuitarInfoChange,
+  GuitarTracks,
   Job,
   LibraryEntry,
   Model,
+  MyTone,
   Paginated,
   PiPedalStatus,
+  PlayStatus,
   PublicUser,
+  RecordMidiAction,
+  RecordMixTarget,
+  RecordStatus,
   SimilarModel,
   Status,
   Tone,
+  ToneBankLibraryInfo,
+  ToneBankPresetDetail,
+  ToneGridGearInfo,
 } from './types.ts';
+
+const post = <T>(url: string, body?: unknown) => call<T>(url, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) });
 
 export class ApiError extends Error {
   constructor(
@@ -138,13 +156,105 @@ export const api = {
     call<PiPedalStatus>('/api/pipedal/sample', { method: 'POST', body: JSON.stringify({ sample }) }),
   stopPiPedalSample: () => call<PiPedalStatus>('/api/pipedal/sample', { method: 'DELETE' }),
   /** Returns PiPedal's status after a commit; previews return none. */
-  setPiPedalControl: async (symbol: string, value: number, commit: boolean) => {
+  playCuratedOnPiPedal: (modelId: string, sample?: string) =>
+    call<PiPedalStatus>('/api/pipedal/curated', { method: 'POST', body: JSON.stringify({ modelId, sample }) }),
+  curated: () => call<CuratedLibraryInfo>('/api/curated'),
+  tonebank: () => call<ToneBankLibraryInfo>('/api/tonebank'),
+  tonebankPreset: (id: string) => call<ToneBankPresetDetail>(`/api/tonebank/${encodeURIComponent(id)}`),
+  installCurated: (modelIds: string[]) =>
+    call<{ folders: string[]; files: number }>('/api/curated/install', { method: 'POST', body: JSON.stringify({ modelIds }) }),
+  backing: () => call<BackingLibraryInfo>('/api/backing'),
+  addBacking: (url: string, start: string, end: string, song?: string) =>
+    call<BackingTrack>('/api/backing', { method: 'POST', body: JSON.stringify({ url, start, end, song }) }),
+  searchBacking: (query: string) => call<BackingSearchResult[]>(`/api/backing/search?q=${encodeURIComponent(query)}`),
+  updateBacking: (id: string, changes: { title?: string; start?: string; end?: string; song?: string }) =>
+    call<BackingTrack>(`/api/backing/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(changes) }),
+  deleteBacking: (id: string) => call<{ ok: true }>(`/api/backing/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  retryBacking: (id: string) => call<BackingTrack>(`/api/backing/${encodeURIComponent(id)}/retry`, { method: 'POST' }),
+  playBackingOnPiPedal: (trackId: string) =>
+    call<PiPedalStatus>('/api/pipedal/backing', { method: 'POST', body: JSON.stringify({ trackId }) }),
+  backingTransport: (action: BackingTransport, position?: number) =>
+    call<PiPedalStatus>('/api/pipedal/backing/transport', { method: 'POST', body: JSON.stringify({ action, position }) }),
+  learnBackingMidi: (action: BackingMidiAction) => call<PiPedalStatus>(`/api/pipedal/backing/midi/${action}`, { method: 'POST' }),
+  clearBackingMidi: (action: BackingMidiAction) => call<PiPedalStatus>(`/api/pipedal/backing/midi/${action}`, { method: 'DELETE' }),
+  setPiPedalControl: async (symbol: string, value: number, commit: boolean, target: 'nam' | 'backing' = 'nam') => {
     const result = await call<PiPedalStatus | { ok: true }>('/api/pipedal/control', {
       method: 'POST',
-      body: JSON.stringify({ symbol, value, commit }),
+      body: JSON.stringify({ target, symbol, value, commit }),
     });
     return 'reachable' in result ? result : null;
   },
+
+  play: () => call<PlayStatus>('/api/play'),
+  playGear: () => call<ToneGridGearInfo>('/api/play/gear'),
+  openPlay: () => post<PlayStatus>('/api/play/open'),
+  addPlayStage: (role: 'pre' | 'post', spec: { capture: string } | { uri: string }) => post<PlayStatus>('/api/play/stages', { role, ...spec }),
+  removePlayStage: (id: number) => call<PlayStatus>(`/api/play/stages/${id}`, { method: 'DELETE' }),
+  movePlayStage: (id: number, by: -1 | 1) => post<PlayStatus>(`/api/play/stages/${id}/move`, { by }),
+  setPlayStageEnabled: (id: number, enabled: boolean) => post<PlayStatus>(`/api/play/stages/${id}/enabled`, { enabled }),
+  /** Returns the Play status after a commit; previews return none. */
+  setPlayControl: async (id: number, symbol: string, value: number, commit: boolean) => {
+    const result = await post<PlayStatus | { ok: true }>(`/api/play/stages/${id}/control`, { symbol, value, commit });
+    return 'reachable' in result ? result : null;
+  },
+  setPlayCapture: (id: number, captureId: string) => post<PlayStatus>(`/api/play/stages/${id}/capture`, { captureId }),
+  setPlayVariant: (id: number, value: string) => post<PlayStatus>(`/api/play/stages/${id}/variant`, { value }),
+  setPlayFile: (id: number, property: string, value: string) => post<PlayStatus>(`/api/play/stages/${id}/file`, { property, value }),
+  playToneBank: (presetId: string, sample?: string) => post<PlayStatus>('/api/play/tonebank', { presetId, sample }),
+  savePlayPreset: (name: string) => post<PlayStatus>('/api/play/save', { name }),
+  setPlayAmp: (modelId: string) => post<PlayStatus>('/api/play/amp', { modelId }),
+  setPlayCabinetIr: (irId: string) => post<PlayStatus>('/api/play/cab-ir', { irId }),
+  /** An IR becomes the Play cabinet, a pedal capture the first pedal, any other capture the amp. */
+  useInPlay: (modelId: number, toneId: number, toneTitle: string, gear: string) =>
+    post<PlayStatus>('/api/play/tone-model', { modelId, toneId, toneTitle, gear }),
+  myTones: () => call<MyTone[]>('/api/play/tones'),
+  loadMyTone: (id: string) => post<PlayStatus>(`/api/play/tones/${encodeURIComponent(id)}/load`, {}),
+  removeMyTone: (id: string) => call<MyTone[]>(`/api/play/tones/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  addGuitar: (image: Blob) => call<PlayStatus>('/api/play/guitars', { method: 'POST', body: image, headers: { 'Content-Type': image.type } }),
+  setOwnCabinet: (title: string, subtitle: string) =>
+    call<PlayStatus>('/api/play/cabinet', { method: 'PUT', body: JSON.stringify({ title, subtitle }) }),
+  setOwnCabinetImage: (image: Blob) =>
+    call<PlayStatus>('/api/play/cabinet/image', { method: 'PUT', body: image, headers: { 'Content-Type': image.type } }),
+  removeOwnCabinet: () => call<PlayStatus>('/api/play/cabinet', { method: 'DELETE' }),
+  selectGuitar: (id: string) => post<PlayStatus>(`/api/play/guitars/${encodeURIComponent(id)}/select`, {}),
+  removeGuitar: (id: string) => call<PlayStatus>(`/api/play/guitars/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  setGuitarInfo: (id: string, info: GuitarInfoChange) =>
+    call<PlayStatus>(`/api/play/guitars/${encodeURIComponent(id)}/info`, { method: 'PUT', body: JSON.stringify(info) }),
+  removeGuitarRecording: (id: string, pickup: string) =>
+    call<PlayStatus>(`/api/play/guitars/${encodeURIComponent(id)}/pickups/${encodeURIComponent(pickup)}`, { method: 'DELETE' }),
+  startGuitarRecording: (guitarId: string, pickup: string) => post<PlayStatus>('/api/play/guitar-recording', { guitarId, pickup }),
+  stopGuitarRecording: () => post<PlayStatus>('/api/play/guitar-recording/stop', {}),
+  guitarTracks: () => call<GuitarTracks[]>('/api/play/guitar-tracks'),
+
+  record: () => call<RecordStatus>('/api/record'),
+  startRecording: (trackId: string) => call<RecordStatus>('/api/record/session', { method: 'POST', body: JSON.stringify({ trackId }) }),
+  openRecording: () => call<RecordStatus>('/api/record/open', { method: 'POST' }),
+  closeRecording: () => call<RecordStatus>('/api/record/close', { method: 'POST' }),
+  recordPlayPause: () => call<RecordStatus>('/api/record/play', { method: 'POST' }),
+  recordToggle: () => call<RecordStatus>('/api/record/record', { method: 'POST' }),
+  /** Arms Guitar 1 or 2, or the other one without `guitar`. */
+  recordGuitar: (guitar?: 1 | 2) => call<RecordStatus>('/api/record/guitar', { method: 'POST', body: JSON.stringify({ guitar }) }),
+  recordCursor: (position: number) => call<RecordStatus>('/api/record/cursor', { method: 'POST', body: JSON.stringify({ position }) }),
+  /** `boardId` is "play" for the Play rig, or a saved pedalboard's id. */
+  recordBoard: (guitar: 1 | 2, boardId: string) =>
+    call<RecordStatus>('/api/record/board', { method: 'POST', body: JSON.stringify({ guitar, boardId }) }),
+  recordMix: async (target: RecordMixTarget, change: { level?: number; muted?: boolean }, commit: boolean) => {
+    const result = await call<RecordStatus | { ok: true }>('/api/record/mix', {
+      method: 'POST',
+      body: JSON.stringify({ target, ...change, commit }),
+    });
+    return 'reachable' in result ? result : null;
+  },
+  recordNam: async (symbol: string, value: number, commit: boolean) => {
+    const result = await call<RecordStatus | { ok: true }>('/api/record/nam', { method: 'POST', body: JSON.stringify({ symbol, value, commit }) });
+    return 'reachable' in result ? result : null;
+  },
+  recordUndo: (guitar: 1 | 2) => call<RecordStatus>(`/api/record/guitars/${guitar}/undo`, { method: 'POST' }),
+  recordClear: (guitar: 1 | 2) => call<RecordStatus>(`/api/record/guitars/${guitar}/clear`, { method: 'POST' }),
+  recordSettings: (settings: { latencyMs?: number | null; returnToCursor?: boolean }) =>
+    call<RecordStatus>('/api/record/settings', { method: 'POST', body: JSON.stringify(settings) }),
+  learnRecordMidi: (action: RecordMidiAction) => call<RecordStatus>(`/api/record/midi/${action}`, { method: 'POST' }),
+  clearRecordMidi: (action: RecordMidiAction) => call<RecordStatus>(`/api/record/midi/${action}`, { method: 'DELETE' }),
 
   audioSearchExamples: () => call<AudioSearchExample[]>('/api/audio-search/examples'),
   embedAudio: (wav: Blob) =>
@@ -169,4 +279,9 @@ export const api = {
 export const exampleAudioUrl = (key: string) => `/api/audio-search/examples/${encodeURIComponent(key)}/audio`;
 
 export const modelFileUrl = (modelId: number) => `/api/models/${modelId}/file`;
+export const backingThumbnailUrl = (id: string) => `/api/backing/${encodeURIComponent(id)}/thumbnail`;
+export const backingAudioUrl = (id: string) => `/api/backing/${encodeURIComponent(id)}/audio`;
+export const recordDryUrl = (guitar: 1 | 2) => `/api/record/guitars/${guitar}/dry`;
+export const curatedModelUrl = (modelId: string) => `/api/curated/models/${encodeURIComponent(modelId)}/file`;
+export const curatedThumbnailUrl = (ampId: string) => `/api/curated/amps/${encodeURIComponent(ampId)}/thumbnail`;
 export const installedIrUrl = (relativePath: string) => `/api/irs/file?path=${encodeURIComponent(relativePath)}`;

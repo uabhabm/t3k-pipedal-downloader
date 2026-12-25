@@ -76,3 +76,9 @@ if [[ "$(systemctl show -p LimitNICE --value pipedald 2>/dev/null)" != "40" ]]; 
   echo "  printf '[Service]\\nLimitNICE=-20\\n' | sudo tee /etc/systemd/system/pipedald.service.d/nice.conf"
   echo "  sudo systemctl daemon-reload && sudo systemctl restart pipedald"
 fi
+if ! command -v yt-dlp >/dev/null; then
+  echo
+  echo "Note: yt-dlp is missing, so Backing tracks can't download from YouTube. Install it:"
+  echo "  sudo curl -L https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp"
+  echo "  sudo chmod a+rx /usr/local/bin/yt-dlp"
+fi

@@ -9,9 +9,16 @@ import { PreviewCache, listInstalledIrs } from './audition.js';
 import { AudioSearch } from './audioSearch.js';
 import { AuthManager } from './auth.js';
 import { loadConfig } from './config.js';
+import { BackingLibrary } from './backing.js';
+import { CuratedLibrary } from './curated.js';
+import { ToneBankLibrary } from './tonebank.js';
 import { Downloader } from './downloader.js';
-import { PiPedalPreview } from './pipedal.js';
+import { BACKING_MIDI_ACTIONS, PiPedalError, PiPedalPreview, type BackingTransport } from './pipedal.js';
+import { MAX_GUITAR_IMAGE_BYTES, PlayRig } from './play.js';
+import { ToneGridGear } from './tonegridGear.js';
+import { ToneImages } from './toneImages.js';
 import { startPipedalProxy } from './pipedalProxy.js';
+import { RECORD_MIDI_ACTIONS, Recorder, type GuitarIndex, type MixTarget } from './recorder.js';
 import { NotSignedInError, T3kClient, T3kError } from './t3kClient.js';
 
 // Many home networks have no working IPv6 route, and Node then times out connecting to hosts that also
@@ -25,12 +32,23 @@ const downloader = new Downloader(config, client);
 const previewCache = new PreviewCache(client);
 const pipedal = new PiPedalPreview(config, previewCache);
 const audioSearch = new AudioSearch(config, client);
+const curated = new CuratedLibrary(config);
+const tonebank = new ToneBankLibrary(config, curated);
+const backing = new BackingLibrary(config);
+const gear = new ToneGridGear(config);
+const toneImages = new ToneImages(config, client);
+const play = new PlayRig(config, pipedal, gear, curated, tonebank, previewCache, toneImages);
+const recorder = new Recorder(config, backing, play);
+recorder.startMidi();
 
 const app = express();
 app.disable('x-powered-by');
 // cloudflared and other local reverse proxies terminate HTTPS; trust their X-Forwarded-Proto for the OAuth redirect URI.
 app.set('trust proxy', 'loopback');
-app.use(express.json({ limit: '64kb' }));
+const json = express.json({ limit: '64kb' });
+// A guitar's description can be a long text.
+const guitarInfoJson = express.json({ limit: '512kb' });
+app.use((req, res, next) => (/^\/api\/play\/guitars\/[^/]+\/info$/.test(req.path) ? guitarInfoJson : json)(req, res, next));
 
 type Handler = (req: Request, res: Response) => Promise<unknown> | unknown;
 const route =
@@ -68,6 +86,8 @@ app.get(
     user: client.user ?? null,
     uploadsDir: config.uploadsDir,
     uploadsWritable: downloader.uploadsWritable,
+    curatedAvailable: curated.available,
+    tonebankAvailable: tonebank.available,
     namDir: path.join(config.uploadsDir, config.namSubdir),
     irDir: path.join(config.uploadsDir, config.irSubdir),
   })),
@@ -304,10 +324,354 @@ app.delete('/api/pipedal/sample', route(() => pipedal.stopSample()));
 app.post(
   '/api/pipedal/control',
   route(async (req) => {
-    const body = (req.body ?? {}) as { symbol?: unknown; value?: unknown; commit?: unknown };
-    const status = await pipedal.setNamControl(String(body.symbol ?? ''), Number(body.value), body.commit === true);
+    const body = (req.body ?? {}) as { target?: unknown; symbol?: unknown; value?: unknown; commit?: unknown };
+    const target = body.target === 'backing' ? 'backing' : 'nam';
+    const status = await pipedal.setControl(target, String(body.symbol ?? ''), Number(body.value), body.commit === true);
     return status ?? { ok: true };
   }),
+);
+
+app.post(
+  '/api/pipedal/curated',
+  route(async (req, res) => {
+    const body = (req.body ?? {}) as { modelId?: unknown; sample?: unknown };
+    const model = curated.model(String(body.modelId ?? ''));
+    if (!model) {
+      res.status(404).json({ error: 'Curated model not found.' });
+      return;
+    }
+    const sample = typeof body.sample === 'string' && body.sample ? body.sample : undefined;
+    return pipedal.playCurated({ id: String(body.modelId), ...model }, sample);
+  }),
+);
+
+app.post(
+  '/api/pipedal/backing',
+  route((req) => pipedal.playBacking(backing.readyFile(String((req.body as { trackId?: unknown } | undefined)?.trackId ?? '')))),
+);
+app.post(
+  '/api/pipedal/backing/transport',
+  route(async (req, res) => {
+    const body = (req.body ?? {}) as { action?: unknown; position?: unknown };
+    const actions: BackingTransport[] = ['play', 'pause', 'stop', 'restart', 'seek'];
+    const action = actions.find((a) => a === body.action);
+    if (!action) {
+      res.status(400).json({ error: `action must be one of ${actions.join(', ')}.` });
+      return;
+    }
+    return pipedal.backingTransport(action, body.position === undefined ? undefined : Number(body.position));
+  }),
+);
+const midiAction = (req: Request) => BACKING_MIDI_ACTIONS.find((a) => a === req.params.action);
+app.post(
+  '/api/pipedal/backing/midi/:action',
+  route(async (req, res) => {
+    const action = midiAction(req);
+    if (!action) {
+      res.status(404).json({ error: 'Unknown action.' });
+      return;
+    }
+    return pipedal.learnBackingMidi(action);
+  }),
+);
+app.delete(
+  '/api/pipedal/backing/midi/:action',
+  route(async (req, res) => {
+    const action = midiAction(req);
+    if (!action) {
+      res.status(404).json({ error: 'Unknown action.' });
+      return;
+    }
+    return pipedal.clearBackingMidi(action);
+  }),
+);
+
+// ---- Recording (two guitars over a backing track, in PiPedal) -----------------
+
+const guitarParam = (value: unknown): GuitarIndex => {
+  const n = Number(value);
+  if (n !== 1 && n !== 2) throw Object.assign(new Error('guitar must be 1 or 2.'), { status: 400 });
+  return (n - 1) as GuitarIndex;
+};
+const recordMidiAction = (req: Request) => {
+  const action = RECORD_MIDI_ACTIONS.find((a) => a === req.params.action);
+  if (!action) throw Object.assign(new Error('Unknown action.'), { status: 404 });
+  return action;
+};
+
+app.get('/api/record', route(() => recorder.status()));
+app.post('/api/record/session', route((req) => recorder.start(String((req.body as { trackId?: unknown } | undefined)?.trackId ?? ''))));
+app.post('/api/record/open', route(() => recorder.open()));
+app.post('/api/record/close', route(() => recorder.close()));
+app.post('/api/record/play', route(() => recorder.playPause()));
+app.post('/api/record/record', route(() => recorder.record()));
+app.post(
+  '/api/record/guitar',
+  route((req) => {
+    const guitar = (req.body as { guitar?: unknown } | undefined)?.guitar;
+    return recorder.selectGuitar(guitar === undefined ? undefined : guitarParam(guitar));
+  }),
+);
+app.post('/api/record/cursor', route((req) => recorder.setCursor(Number((req.body as { position?: unknown } | undefined)?.position))));
+app.post(
+  '/api/record/board',
+  route((req) => {
+    const body = (req.body ?? {}) as { guitar?: unknown; boardId?: unknown };
+    return recorder.setBoard(guitarParam(body.guitar), String(body.boardId ?? ''));
+  }),
+);
+app.post(
+  '/api/record/mix',
+  route(async (req) => {
+    const body = (req.body ?? {}) as { target?: unknown; level?: unknown; muted?: unknown; commit?: unknown };
+    const targets: MixTarget[] = ['guitar1', 'guitar2', 'backing'];
+    const target = targets.find((t) => t === body.target);
+    if (!target) throw Object.assign(new Error(`target must be one of ${targets.join(', ')}.`), { status: 400 });
+    const status = await recorder.setMix(
+      target,
+      { level: body.level === undefined ? undefined : Number(body.level), muted: typeof body.muted === 'boolean' ? body.muted : undefined },
+      body.commit === true,
+    );
+    return status ?? { ok: true };
+  }),
+);
+app.post(
+  '/api/record/nam',
+  route(async (req) => {
+    const body = (req.body ?? {}) as { symbol?: unknown; value?: unknown; commit?: unknown };
+    const status = await recorder.setNam(String(body.symbol ?? ''), Number(body.value), body.commit === true);
+    return status ?? { ok: true };
+  }),
+);
+app.post('/api/record/guitars/:guitar/undo', route((req) => recorder.undo(guitarParam(req.params.guitar))));
+app.post('/api/record/guitars/:guitar/clear', route((req) => recorder.clear(guitarParam(req.params.guitar))));
+app.get(
+  '/api/record/guitars/:guitar/dry',
+  route((req, res) => {
+    const guitar = guitarParam(req.params.guitar);
+    res.download(recorder.dryTrack(guitar), `Guitar ${guitar + 1} (dry).flac`, { dotfiles: 'allow' });
+  }),
+);
+app.post(
+  '/api/record/settings',
+  route((req) => {
+    const body = (req.body ?? {}) as { latencyMs?: unknown; returnToCursor?: unknown };
+    return recorder.settings({
+      latencyMs: body.latencyMs === null ? null : body.latencyMs === undefined ? undefined : Number(body.latencyMs),
+      returnToCursor: typeof body.returnToCursor === 'boolean' ? body.returnToCursor : undefined,
+    });
+  }),
+);
+app.post('/api/record/midi/:action', route((req) => recorder.learnMidi(recordMidiAction(req))));
+app.delete('/api/record/midi/:action', route((req) => recorder.clearMidi(recordMidiAction(req))));
+
+// ---- Backing tracks (YouTube) -------------------------------------------------
+
+app.get('/api/backing', route(async () => ({ tracks: backing.list(), tools: await backing.tools(), dir: backing.tracksDir })));
+app.get('/api/backing/search', route((req) => backing.search(String(req.query.q ?? ''))));
+app.post('/api/backing', route((req) => backing.add(req.body ?? {})));
+app.patch('/api/backing/:id', route((req) => backing.update(String(req.params.id), req.body ?? {})));
+app.delete(
+  '/api/backing/:id',
+  route((req) => {
+    backing.remove(String(req.params.id));
+    return { ok: true };
+  }),
+);
+app.post('/api/backing/:id/retry', route((req) => backing.retry(String(req.params.id))));
+app.get(
+  '/api/backing/:id/thumbnail',
+  route((req, res) => {
+    const file = backing.thumbnail(String(req.params.id));
+    if (!file) {
+      res.status(404).json({ error: 'No thumbnail.' });
+      return;
+    }
+    res.set('Cache-Control', 'private, max-age=86400');
+    res.sendFile(file);
+  }),
+);
+app.get(
+  '/api/backing/:id/audio',
+  route((req, res) => {
+    res.sendFile(backing.readyFile(String(req.params.id)));
+  }),
+);
+
+// ---- Curated amp library ----------------------------------------------------
+
+app.get('/api/curated', route(() => curated.info()));
+app.get(
+  '/api/curated/amps/:id/thumbnail',
+  route((req, res) => {
+    const file = curated.thumbnail(String(req.params.id));
+    if (!file) {
+      res.status(404).json({ error: 'No thumbnail.' });
+      return;
+    }
+    res.set('Cache-Control', 'public, max-age=86400');
+    res.sendFile(file);
+  }),
+);
+app.get(
+  '/api/curated/models/:id/file',
+  route((req, res) => {
+    const model = curated.model(String(req.params.id));
+    if (!model) {
+      res.status(404).json({ error: 'Curated model not found.' });
+      return;
+    }
+    res.set('Cache-Control', 'private, max-age=86400');
+    res.type('application/json').sendFile(model.file);
+  }),
+);
+app.post('/api/curated/install', route((req) => curated.install((req.body as { modelIds?: unknown } | undefined)?.modelIds)));
+
+// ---- ToneBank (ToneGrid song presets) ---------------------------------------
+
+app.get('/api/tonebank', route(() => tonebank.info()));
+app.get('/api/tonebank/:id', route((req) => {
+  const detail = tonebank.get(String(req.params.id));
+  if (!detail) throw Object.assign(new Error('Preset not found.'), { status: 404 });
+  return detail;
+}));
+
+// ---- Play (the Play preset's pedals, amp, effects and cabinet) ---------------
+
+const stageId = (req: Request) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) throw Object.assign(new Error('Invalid block.'), { status: 400 });
+  return id;
+};
+type Body = Record<string, unknown>;
+const body = (req: Request) => (req.body ?? {}) as Body;
+
+app.get('/api/play', route(() => play.status()));
+app.get('/api/play/gear', route(() => gear.info()));
+app.post('/api/play/open', route(async () => (await play.open(), play.status())));
+app.post(
+  '/api/play/stages',
+  route(async (req) => {
+    const { role, capture, uri } = body(req);
+    if (role !== 'pre' && role !== 'post') throw Object.assign(new Error('role must be pre or post.'), { status: 400 });
+    await play.addStage(role, typeof capture === 'string' ? { capture } : { uri: String(uri ?? '') });
+    return play.status();
+  }),
+);
+app.delete('/api/play/stages/:id', route(async (req) => (await play.removeStage(stageId(req)), play.status())));
+app.post('/api/play/stages/:id/move', route(async (req) => (await play.moveStage(stageId(req), body(req).by === -1 ? -1 : 1), play.status())));
+app.post('/api/play/stages/:id/enabled', route(async (req) => (await play.setEnabled(stageId(req), body(req).enabled === true), play.status())));
+app.post(
+  '/api/play/stages/:id/control',
+  route(async (req) => {
+    const { symbol, value, commit } = body(req);
+    return (await play.setControl(stageId(req), String(symbol ?? ''), Number(value), commit === true)) ?? { ok: true };
+  }),
+);
+app.post('/api/play/stages/:id/variant', route(async (req) => (await play.setVariant(stageId(req), String(body(req).value ?? '')), play.status())));
+app.post('/api/play/stages/:id/capture', route(async (req) => (await play.setCapture(stageId(req), String(body(req).captureId ?? '')), play.status())));
+app.post(
+  '/api/play/stages/:id/file',
+  route(async (req) => (await play.setFile(stageId(req), String(body(req).property ?? ''), String(body(req).value ?? '')), play.status())),
+);
+app.post(
+  '/api/play/tonebank',
+  route(async (req) => {
+    const { presetId, sample } = body(req);
+    await play.loadToneBank(String(presetId ?? ''), typeof sample === 'string' && sample ? sample : undefined);
+    return play.status();
+  }),
+);
+app.post('/api/play/save', route(async (req) => (await play.saveAs(String(body(req).name ?? '')), play.status())));
+app.post('/api/play/amp', route(async (req) => (await play.setAmp(String(body(req).modelId ?? '')), play.status())));
+app.post(
+  '/api/play/tone-model',
+  route(async (req) => {
+    const { modelId, toneId, toneTitle, gear } = body(req);
+    if (!Number.isInteger(modelId) || !Number.isInteger(toneId)) throw new PiPedalError('Choose a model.');
+    await play.useToneModel({ modelId: modelId as number, toneId: toneId as number, toneTitle: String(toneTitle ?? ''), gear: String(gear ?? '') });
+    return play.status();
+  }),
+);
+app.post('/api/play/cab-ir', route(async (req) => (await play.setCabinet(String(body(req).irId ?? '')), play.status())));
+app.get('/api/play/tones', route(() => play.myTones()));
+app.post('/api/play/tones/:id/load', route(async (req) => (await play.loadMyTone(String(req.params.id)), play.status())));
+app.delete('/api/play/tones/:id', route(async (req) => (play.removeMyTone(String(req.params.id)), play.myTones())));
+const sendImage = (file: string | null, res: Response) => {
+  if (!file) {
+    res.status(404).json({ error: 'No picture.' });
+    return;
+  }
+  res.set('Cache-Control', 'public, max-age=86400');
+  res.sendFile(file);
+};
+app.get('/api/play/pedals/:id/image', route((req, res) => sendImage(gear.pedalImage(String(req.params.id)), res)));
+app.get('/api/play/cabinets/:id/image', route((req, res) => sendImage(gear.cabinetImage(String(req.params.id)), res)));
+app.get('/api/play/tone-images/:toneId', route((req, res) => sendImage(toneImages.file(Number(req.params.toneId)), res)));
+app.get(
+  '/api/play/icons/:name',
+  route(async (req, res) => {
+    const svg = await play.pluginIcon(String(req.params.name));
+    if (!svg) {
+      res.status(404).json({ error: 'No icon.' });
+      return;
+    }
+    res.set('Cache-Control', 'public, max-age=86400').type('image/svg+xml').send(svg);
+  }),
+);
+// A picture never changes under its id, so it can be cached.
+app.get('/api/play/guitars/:id', route((req, res) => sendImage(play.guitarImage(String(req.params.id)), res)));
+app.post(
+  '/api/play/guitars',
+  express.raw({ type: ['image/png', 'image/jpeg', 'image/webp'], limit: MAX_GUITAR_IMAGE_BYTES }),
+  route(async (req) => (play.addGuitar(req.body), play.status())),
+);
+app.post('/api/play/guitars/:id/select', route(async (req) => (play.selectGuitar(String(req.params.id)), play.status())));
+app.put(
+  '/api/play/guitars/:id/info',
+  route(async (req) => {
+    const { name, description, positions, labels } = body(req);
+    play.setGuitarInfo(String(req.params.id), {
+      name: typeof name === 'string' ? name : undefined,
+      description: typeof description === 'string' ? description : undefined,
+      positions: typeof positions === 'number' ? positions : undefined,
+      labels:
+        labels && typeof labels === 'object' && !Array.isArray(labels)
+          ? Object.fromEntries(Object.entries(labels).map(([key, value]) => [key, String(value ?? '')]))
+          : undefined,
+    });
+    return play.status();
+  }),
+);
+app.delete(
+  '/api/play/guitars/:id/pickups/:pickup',
+  route(async (req) => (play.removeGuitarRecording(String(req.params.id), String(req.params.pickup)), play.status())),
+);
+app.get('/api/play/guitar-tracks', route(() => play.guitarTracks()));
+app.post(
+  '/api/play/guitar-recording',
+  route(async (req) => {
+    const { guitarId, pickup } = body(req);
+    await play.startGuitarRecording(String(guitarId ?? ''), String(pickup ?? ''));
+    return play.status();
+  }),
+);
+app.post('/api/play/guitar-recording/stop', route(async () => (await play.stopGuitarRecording(), play.status())));
+app.delete('/api/play/guitars/:id', route(async (req) => (play.removeGuitar(String(req.params.id)), play.status())));
+app.put(
+  '/api/play/cabinet',
+  route(async (req) => {
+    const { title, subtitle } = body(req);
+    play.setOwnCabinet(String(title ?? ''), String(subtitle ?? ''));
+    return play.status();
+  }),
+);
+app.delete('/api/play/cabinet', route(async () => (play.removeOwnCabinet(), play.status())));
+app.get('/api/play/cabinet/image', route((_req, res) => sendImage(play.ownCabinetImage(), res)));
+app.put(
+  '/api/play/cabinet/image',
+  express.raw({ type: ['image/png', 'image/jpeg', 'image/webp'], limit: MAX_GUITAR_IMAGE_BYTES }),
+  route(async (req) => (play.setOwnCabinetImage(req.body), play.status())),
 );
 
 app.use('/api', (_req, res) => {
@@ -365,6 +729,18 @@ server.listen(config.port, config.host, () => {
   console.log(`TONE3000 downloader listening on ${useTls ? 'https' : 'http'}://${config.host}:${config.port}`);
   console.log(`Installing NAM models to ${path.join(config.uploadsDir, config.namSubdir)}`);
   console.log(`Installing IRs to ${path.join(config.uploadsDir, config.irSubdir)}`);
+  const library = curated.info();
+  console.log(
+    library.source
+      ? `Curated amps from ${library.source.app ?? 'folder'}${library.source.version ? ` ${library.source.version}` : ''} in ${library.dir}`
+      : 'Curated amps hidden: ToneGrid is not installed',
+  );
+  const bank = tonebank.info();
+  console.log(
+    bank.available
+      ? `Library: ${bank.presetCount} presets (${bank.collections.map((c) => `${c.title} ${c.presetCount}`).join(', ')})`
+      : 'Library hidden: ToneGrid preset banks not found',
+  );
   if (!config.publishableKey) {
     console.warn('WARNING: no TONE3000 publishable key configured (T3K_PUBLISHABLE_KEY).');
   }

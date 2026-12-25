@@ -4,6 +4,8 @@
 - [Signing in](#signing-in)
 - [Browsing and installing](#browsing-and-installing)
 - [Rig preview: playing a capture through your rig](#rig-preview-playing-a-capture-through-your-rig)
+- [Curated amps](#curated-amps)
+- [Backing tracks](#backing-tracks)
 - [Search by sound](#search-by-sound)
 - [Creators](#creators)
 - [Test play in the browser](#test-play-in-the-browser)
@@ -62,8 +64,8 @@ The **On PiPedal** tab lists the tones installed by this app. Tones you delete i
 When you press ▶ Rig, the server:
 
 1. checks that PiPedal's current preset has no unsaved changes, because switching presets would lose them;
-2. switches PiPedal to its own preset, **TONE3000 Preview** (TooB File Player → TooB Neural Amp Modeler). It creates the preset in the current bank the first time, and repairs it if its blocks are missing or out of order;
-3. downloads the capture into `NeuralAmpModels/.t3k-preview/` (the most recent 20 are kept) and loads it into the preset's Neural Amp Modeler;
+2. switches PiPedal to its own preset, **TONE3000 Play** (TooB File Player → pedals → TooB Neural Amp Modeler → effects → TooB Cab IR → TooB File Player for [backing tracks](#backing-tracks); see [Play tab](#play-tab)). It creates the preset in the current bank the first time, renames a **TONE3000 Preview** preset from older versions, and repairs it if its fixed blocks are missing or out of order, keeping the pedals and effects;
+3. downloads the capture into `NeuralAmpModels/.t3k-preview/` (the most recent 20 are kept, plus any the preset still uses) and loads it into the amp, the last Neural Amp Modeler;
 4. with **Rig input: Sample**, also loads a DI clip into the File Player and starts it.
 
 **Stop and return to …** stops the clip and switches PiPedal back to the preset you had loaded. Your own presets are never edited. Preview captures are not installed: they have no info card, don't appear under **On PiPedal**, and are deleted as newer previews replace them. Press **Install** to keep one.
@@ -80,7 +82,7 @@ flowchart LR
   subgraph box["PiPedal machine"]
     DL["t3k-downloader"]
     CAP[("NeuralAmpModels/.t3k-preview<br/>capture .nam")]
-    subgraph preset["PiPedal preset: TONE3000 Preview"]
+    subgraph preset["PiPedal preset: TONE3000 Play"]
       FP["TooB File Player<br/>(passes the guitar through)"]
       NAM["TooB Neural Amp Modeler<br/>(the capture)"]
     end
@@ -95,7 +97,7 @@ flowchart LR
   CAP -.-> NAM
 ```
 
-Thick arrows are audio; dashed arrows are commands and downloads.
+Thick arrows are audio; dashed arrows are commands and downloads. The diagrams leave out the pedals, effects and cabinet of the [Play tab](#play-tab).
 
 ### Rig input: Sample
 
@@ -111,7 +113,7 @@ flowchart LR
     DL["t3k-downloader"]
     CAP[("NeuralAmpModels/.t3k-preview<br/>capture .nam")]
     CLIP[("shared/audio/Tracks/.t3k-samples<br/>DI clip")]
-    subgraph preset["PiPedal preset: TONE3000 Preview"]
+    subgraph preset["PiPedal preset: TONE3000 Play"]
       FP["TooB File Player<br/>(plays the clip)"]
       NAM["TooB Neural Amp Modeler<br/>(the capture)"]
     end
@@ -131,7 +133,128 @@ flowchart LR
 
 ### Which captures suit your rig
 
-The preview preset has no cab IR. If PiPedal feeds a guitar amp and speaker, the speaker is the cabinet, so amp-only captures sound most natural; the app says so under the bar, and warns about captures that include a cabinet and about cab IR blocks after the NAM. Through a full-range (FRFR) speaker or headphones, captures that include a cabinet sound right, while amp-only captures need a cab IR.
+The Play preset's TooB Cab IR is created switched off. If PiPedal feeds a guitar amp and speaker, the speaker is the cabinet, so amp-only captures sound most natural; the app says so under the bar, and warns about captures that include a cabinet and about cab IR blocks after the NAM. Through a full-range (FRFR) speaker or headphones, captures that include a cabinet sound right, while amp-only captures need a cab IR.
+
+## Curated amps
+
+The **Curated amps** tab lists the factory amp captures of [ToneGrid](https://www.tonegrid.net/), read in place from wherever ToneGrid is installed on the PiPedal machine; the app ships none of them and keeps no copy. `server/tonegrid.ts` looks for a `PLAY/Amps` folder in ToneGrid's resources in `toneGridDir` (when set), then the VST3 bundle in `/usr/local/lib/vst3` and `/usr/lib/vst3`, the application in `/usr/lib/tonegrid`, `/opt/tonegrid`, and each user's `~/.vst3`. It reads the version from the bundle's `moduleinfo.json`.
+
+The server looks again every 10 seconds, and `/api/status` reports `curatedAvailable`, so the tab, and **Change amp** in the backing-track player, appear only while ToneGrid is there. Amps and captures get IDs from their category, folder and file names, so they stay the same across ToneGrid updates as long as ToneGrid keeps those names. Playing a capture copies only that file into the preview folder, as for any tone, because PiPedal loads models only from its own upload folders. Setting `curatedDir` replaces ToneGrid with a folder of your own in the same layout.
+
+## ToneBank library
+
+The **Library** tab lists ToneGrid's bundled preset banks next to `PLAY/Amps` inside the ToneGrid resources folder: **ToneBank** (`Presets/ToneBank/tonebank.json`, song presets) and **Classic Tones** (`Presets/ClassicTones/classic-tones.json`). The app reads those files in place and does not copy presets.
+
+Each entry is a full ToneGrid rig in JSON (pedals, rack FX, amp and IR by content hash). **▶ Rig** rebuilds as much of it as PiPedal can play in the Play preset; see [Play tab](#play-tab). When **Change amp** led to the Library, ▶ Rig only swaps the amp capture.
+
+Preset metadata often lists **TONE3000** URLs in `dependencies[].attribution` (and factory amps ship `.tonegrid-tone3000.json` with `url` and `tone_id`). The Library tab turns those into in-app links to open a tone in the downloader. User presets under `~/Documents/ToneGrid/Presets` (`.tonexrig`) are not scanned in v1.
+
+`/api/status` reports `tonebankAvailable` when `tonebank.json` is readable. First load builds a SHA-256 index of every factory `.nam` file under `PLAY/Amps` so ToneBank hashes resolve reliably.
+
+## Play tab
+
+The **Play** tab edits the TONE3000 Play preset as a rig. `server/play.ts` reads the pedalboard over PiPedal's websocket and splits it by position: the hidden sample File Player, any number of blocks before the amp (`pre`), the amp (the last Neural Amp Modeler), any number of blocks after it (`post`), the TooB Cab IR (`cab`) and the hidden backing-track File Player. For every block it sends the plugin's control metadata from PiPedal's plugin list (range, units, logarithmic scale, toggles and enumerations), so the web page draws the controls as PiPedal does.
+
+- **Adding, removing and moving** a block rebuilds the pedalboard with `updateCurrentPedalboard` and saves the preset.
+- **Knobs** send `previewControl` while dragging and `setControl` plus `saveCurrentPreset` on release. On/off uses `setPedalboardItemEnable`.
+- **Files** (a NAM capture, a cabinet IR or a convolution reverb impulse) are set with `setPatchProperty`. Files must be under PiPedal's upload folders, so ToneGrid pedal captures are copied to `NeuralAmpModels/.t3k-play/pedals/` and cabinet IRs to `CabIR/.t3k-play/`.
+
+`server/tonegridGear.ts` reads ToneGrid's `PLAY/Pedals/*/module.json` for its NAM pedals (each capture with label, file and SHA-256, and the pedal's picture) and `PLAY/Cabinets/catalog.json` for its cabinet IRs and the IR it recommends for each amp.
+
+Loading a Library preset maps the ToneGrid rig to the Play preset:
+
+| ToneGrid | Play preset |
+| --- | --- |
+| Pedals in `sound.layout` order whose model is a NAM capture (by SHA-256) | Neural Amp Modeler blocks before the amp, with the pedal's input and output levels |
+| Algorithmic pedals (compressor, boost), graphic EQ | Not loaded; listed as not available |
+| Amp (by SHA-256, through Curated amps) | The amp's capture, with `gainDb` and `volumeDb` as Input and Output |
+| `fx.delay`, `fx.reverb`, `fx.chorus`, `fx.mod` (chorus or flanger) | TooB Delay, TooB Freeverb, TooB CE-2 Chorus, TooB BF-2 Flanger, in ToneGrid's order (modulation, delay, reverb) |
+| `fx.compressor`, `fx.eq` | Not loaded; listed as not available |
+| Cabinet (by SHA-256, or ToneGrid's recommendation for the amp) | The Cab IR's impulse file; the Cab IR's on/off state is kept |
+
+**Save as preset…** copies the preview captures the rig uses to `NeuralAmpModels/.t3k-play/saved/`, points the blocks at the copies, and calls PiPedal's `saveCurrentPresetAs` in the current bank after the current preset. PiPedal stays on TONE3000 Play.
+
+## Backing tracks
+
+The **Backing tracks** tab keeps a collection of YouTube backing tracks on the server and plays them through the preview preset's second File Player, after the Neural Amp Modeler. TooB File Player outputs its input plus its file, each with its own level, so the second player passes the amp sound through and adds the backing track unprocessed.
+
+```mermaid
+flowchart LR
+  subgraph net["Internet"]
+    YT["YouTube"]
+  end
+  subgraph box["PiPedal machine"]
+    DL["t3k-downloader<br/>+ yt-dlp, ffmpeg"]
+    TRK[("shared/audio/Tracks/Backing tracks<br/>track .flac")]
+    subgraph preset["PiPedal preset: TONE3000 Play"]
+      FP["TooB File Player<br/>(passes the guitar through)"]
+      NAM["TooB Neural Amp Modeler<br/>(the capture)"]
+      BT["TooB File Player<br/>(guitar + backing track)"]
+    end
+  end
+  APP["Web app: Backing tracks"]
+  MIDI["MIDI controller"]
+  GTR["Guitar"] ==> IN["Audio interface input"] ==> FP ==> NAM ==> BT ==> OUT["Audio interface output"] ==> AMP["Amp or speaker"]
+  TRK ==> BT
+  APP -.->|"add link, play, pause, seek"| DL
+  DL -.->|"download audio, thumbnail"| YT
+  DL -.->|"cut Start to End, save"| TRK
+  DL -.->|"websocket: load track, play,<br/>levels, MIDI bindings"| BT
+  MIDI -.->|"Play / Pause, Back to start, Pause"| BT
+```
+
+1. **Adding:** the server reads the video id and an optional `t=` start from the link, gets the title from YouTube's oEmbed endpoint and caches the thumbnail. A single background queue then downloads the best audio stream with yt-dlp (kept, so editing Start or End doesn't download again) and cuts the part from Start to End with ffmpeg into a FLAC file, with the thumbnail as cover art.
+2. **Playing:** the server switches to the preview preset as ▶ Rig does, adding the backing player if the preset is from an older version (the existing blocks and their settings are kept), loads the FLAC file and starts it. The tab polls the player's state, position and length once a second while it plays.
+3. **Transport:** Play/Pause, Pause and Stop are the File Player's own trigger controls, and the position bar sets its `seek` property. Restart is Stop followed by Play once the file is cued.
+4. **MIDI:** **Learn** asks PiPedal to report the next MIDI message, then stores it as a MIDI binding on the backing player's trigger in the preview preset and saves the preset. PiPedal handles the switch itself from then on, so it works without the app.
+
+### Guitar theory
+
+The **Guitar theory** card on the same tab runs in the browser, except for finding backing tracks for its songs. Its five views (Notes, Scales, CAGED, Triads and Songs), the scale patterns, CAGED shapes and templates, triads, fret spacing and song list are adapted from [radzionc/guitar](https://github.com/radzionc/guitar) (MIT, see [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)) and live in `web/src/theory/` and `web/src/components/theory/`. Long form, the full-scale overlay, interval labels and the track's key are this app's own additions.
+
+Each view has a hash link such as `#/scales/pentatonic/e/minor`, `#/caged/chords/major/c` or `#/triads/4/c`. Opening one switches the app to the Backing tracks tab and opens the card there; while the card is open, the address follows the view with `history.replaceState`, so the browser history doesn't fill up. The current view, settings, open song topics and learned songs are kept in the browser's local storage, per device.
+
+**Find backing track** on a song asks the server to search YouTube with `yt-dlp --flat-playlist "ytsearch6:<song> <artist> backing track"`, which lists videos without downloading anything. Picking one adds it to the collection as above, with the song's id stored on the track (`song` in `tracks.json`), and the tab plays it as soon as its status turns ready. A song shows the track that carries its id; picking another version moves the id to the new track.
+
+## Record
+
+The **Record** tab records two guitar parts over a backing track with PiPedal's own plugins. It keeps every guitar as a dry track and plays it back through its own Neural Amp Modeler, so amps can change after recording and nothing has to be rendered.
+
+```mermaid
+flowchart LR
+  subgraph box["PiPedal machine"]
+    APP["t3k-downloader<br/>(server/recorder.ts)"]
+    TRK[("Tracks/.t3k-record<br/>guitar1-N.flac, guitar2-N.flac")]
+    REC[("Audio Recordings<br/>rec-….wav")]
+    subgraph preset["PiPedal preset: TONE3000 Record"]
+      RI["TooB Record Input<br/>(dry input)"]
+      subgraph split["Split, L/R mode"]
+        P1["File Player: Guitar 1"] ==> N1["Neural Amp Modeler: Guitar 1 amp"]
+        P2["File Player: Guitar 2"] ==> N2["Neural Amp Modeler: Guitar 2 amp"]
+      end
+      BT["File Player: Backing track"]
+    end
+  end
+  GTR["Guitar"] ==> RI ==> P1
+  RI ==> P2
+  N1 ==> BT
+  N2 ==> BT
+  BT ==> OUT["Output"]
+  RI -.->|"saves each pass"| REC
+  REC -.->|"ffmpeg splice"| APP
+  APP -.->|"new track"| TRK
+  TRK -.-> P1
+  TRK -.-> P2
+  MIDI["MIDI footswitches"] -.->|"PiPedal MIDI listener"| APP
+```
+
+1. **The preset:** the server builds TONE3000 Record from scratch the first time and saves it in the current bank. The split runs in L/R mode, which with a mono input feeds the input to both chains and mixes them by the split's two volumes, used for the guitar levels and mutes. Each guitar player passes the input through only while its guitar is armed (`volIn` 0 dB, otherwise −40 dB, which is off), so you hear your guitar through the armed guitar's amp. Blocks are found by plugin and title, so blocks the user adds are kept, and missing ones are put back.
+2. **A pass:** TooB File Player plays from the start of its file after a seek, so the three File Players don't seek. At the cursor 0 they're rewound with Stop. Elsewhere, each gets a copy of its track cut by ffmpeg to start at the cursor (prepared in the background when the cursor moves). Play or Record waits until all three are cued, then starts them and TooB Record Input in one burst of websocket messages, so they start in the same audio cycle or close to it. The recorder runs for the whole pass; punch-in and punch-out times are taken from the server clock relative to the start. While a take is open, the armed guitar's player mutes its file, so the old take isn't heard under the new one.
+3. **Keeping a take:** on Stop, the server stops everything, waits until TooB Record Input has written its file (it reports the path in its `audioFile` property, which PiPedal stores in the pedalboard), and splices the punched parts into the guitar's track in one ffmpeg run. Every part is cut by sample number (`atrim start_sample/end_sample`, padded with `apad whole_len`), with 4 ms fades at the joins, so the track keeps its exact length and later parts stay in time. The capture part is taken from the recording shifted by the round-trip latency: (buffers + 1) × buffer size ÷ sample rate + 1.5 ms for the converters, from PiPedal's audio settings, unless set by hand. The new track gets a new file name, which makes PiPedal load it; the previous file is kept for one level of undo, and the pass's recording is deleted.
+4. **Amps:** **Change amp** copies the chosen curated capture to `NeuralAmpModels/.t3k-record/`, so the ▶ Rig preview's cleanup can't remove it, and loads it into that guitar's Neural Amp Modeler.
+5. **Footswitches:** the server keeps a websocket open to PiPedal with `listenForMidiEvent`, which reports every note-on and control change from PiPedal's MIDI input, and reconnects when PiPedal restarts. **Learn** stores the next message as the action's trigger and watches for a release (value 0) within 1.5 s, which marks a momentary switch: those act only on the press, latching switches on every message. Bindings are kept in `record-midi.json` and act only while PiPedal is on TONE3000 Record.
+
+The session (backing track, cursor, armed guitar, tracks, takes, levels and the preset to return to) is kept in `record-session.json`, so a recording survives restarts and can be continued from any device.
 
 ## Search by sound
 
@@ -210,3 +333,10 @@ The server also runs a small proxy for PiPedal's own web UI on `127.0.0.1:8096`.
 | `/var/pipedal/audio_uploads/tone3000_thumbnails/` | Tone images for PiPedal's info cards |
 | `/var/pipedal/audio_uploads/NeuralAmpModels/.t3k-preview/` | ▶ Rig preview captures (the most recent 20) |
 | `/var/pipedal/audio_uploads/shared/audio/Tracks/.t3k-samples/` | DI clips for ▶ Rig's sample mode |
+| `/var/pipedal/audio_uploads/shared/audio/Tracks/Backing tracks/` | Backing tracks, cut and ready to play |
+| `/var/lib/t3k-downloader/backing/` | The backing-track collection (`tracks.json`), downloaded audio and thumbnails |
+| `/var/lib/t3k-downloader/record-session.json`, `record-midi.json` | The Record tab's session and footswitches |
+| `/var/pipedal/audio_uploads/shared/audio/Tracks/.t3k-record/` | Record's dry guitar tracks (the current one and one undo level per guitar) |
+| `/var/pipedal/audio_uploads/NeuralAmpModels/.t3k-record/` | The amps of Record's two guitars |
+| `/var/pipedal/audio_uploads/shared/audio/Audio Recordings/` | TooB Record Input's recordings; Record deletes each pass's file after splicing it |
+| `/usr/local/lib/vst3/ToneGrid.vst3/` | ToneGrid, installed separately; Curated amps reads `Contents/Resources/PLAY/Amps`; Library reads `Contents/Resources/Presets/ToneBank/tonebank.json` |

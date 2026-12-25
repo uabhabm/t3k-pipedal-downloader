@@ -28,6 +28,9 @@ interface Props {
   units?: string;
   /** Text shown for exact values, such as "Off" at a noise gate's minimum. */
   valueLabels?: Record<number, string>;
+  /** Turns on a logarithmic scale, as PiPedal does for controls such as delay times. */
+  log?: boolean;
+  integer?: boolean;
   disabled?: boolean;
   /** Called while dragging; PiPedal changes the sound without saving. */
   onPreview: (value: number) => void;
@@ -35,7 +38,7 @@ interface Props {
 }
 
 /** A PiPedal-style dial: drag up or down to turn it, or tap the value to type one. */
-export function Knob({ label, value, min, max, units = '', valueLabels, disabled, onPreview, onCommit }: Props) {
+export function Knob({ label, value, min, max, units = '', valueLabels, log = false, integer = false, disabled, onPreview, onCommit }: Props) {
   const [dragValue, setDragValue] = useState<number | null>(null);
   const [held, setHeld] = useState<number | null>(null);
   const [editing, setEditing] = useState(false);
@@ -49,12 +52,18 @@ export function Knob({ label, value, min, max, units = '', valueLabels, disabled
   }, [held]);
 
   const shown = dragValue ?? held ?? value;
-  const toRange = (v: number) => (clamp(v, min, max) - min) / (max - min);
+  const logScale = log && min > 0;
+  const toRange = (v: number) =>
+    logScale ? Math.log(clamp(v, min, max) / min) / Math.log(max / min) : (clamp(v, min, max) - min) / (max - min);
+  const fromRange = (r: number) => {
+    const v = logScale ? min * Math.pow(max / min, r) : min + r * (max - min);
+    return integer ? Math.round(v) : v;
+  };
   const angle = MIN_ANGLE + toRange(shown) * (MAX_ANGLE - MIN_ANGLE);
   const text = valueLabels?.[shown] ?? `${formatNumber(shown)}${units}`;
 
   const commit = (v: number) => {
-    const next = clamp(v, min, max);
+    const next = clamp(integer ? Math.round(v) : v, min, max);
     setHeld(next);
     onCommit(next);
   };
@@ -72,7 +81,7 @@ export function Knob({ label, value, min, max, units = '', valueLabels, disabled
     if (!d || d.pointerId !== e.pointerId) return;
     d.range = clamp(d.range + (d.lastY - e.clientY) / (e.shiftKey ? RANGE_SCALE * 10 : RANGE_SCALE), 0, 1);
     d.lastY = e.clientY;
-    const next = min + d.range * (max - min);
+    const next = fromRange(d.range);
     if (next === d.value) return;
     d.value = next;
     setDragValue(next);
@@ -88,11 +97,11 @@ export function Knob({ label, value, min, max, units = '', valueLabels, disabled
   };
 
   const onKeyDown = (e: KeyboardEvent<SVGSVGElement>) => {
-    const step = ((max - min) / 80) * (e.shiftKey ? 0.1 : 1);
+    const step = (1 / 80) * (e.shiftKey ? 0.1 : 1);
     const keys: Record<string, number> = { ArrowUp: step, ArrowRight: step, ArrowDown: -step, ArrowLeft: -step };
     if (disabled || !(e.key in keys)) return;
     e.preventDefault();
-    commit(shown + keys[e.key]);
+    commit(fromRange(clamp(toRange(shown) + keys[e.key], 0, 1)));
   };
 
   const onEdited = (input: HTMLInputElement) => {

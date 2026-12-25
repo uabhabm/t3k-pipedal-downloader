@@ -6,3 +6,4 @@ config.json
 *.tgz
 *.tmp.*
 .env
+jam/

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { api } from '../api.ts';
 import { Audition } from './Audition.tsx';
 import { PiPedalBar, RigPlayButton, usePiPedalPreview } from './PiPedalPreview.tsx';
+import { playActionFor } from './PlaySelect.tsx';
 import {
   FORMAT_LABELS,
   GEAR_LABELS,
@@ -21,6 +22,7 @@ interface Props {
   onQueued: () => void;
   onOpenRig: () => void;
   onShowCreator: (username: string) => void;
+  onOpenPlay: () => void;
 }
 
 const SIZE_LABELS: Record<string, string> = {
@@ -39,7 +41,10 @@ export function ToneDetail({
   onQueued,
   onOpenRig,
   onShowCreator,
+  onOpenPlay,
 }: Props) {
+  const [playBusy, setPlayBusy] = useState<number | null>(null);
+  const [playNotice, setPlayNotice] = useState<string | null>(null);
   const [architecture, setArchitecture] = useState<Architecture>(defaultArchitecture);
   const [tone, setTone] = useState<Tone | null>(null);
   const [models, setModels] = useState<Model[] | null>(null);
@@ -116,6 +121,23 @@ export function ToneDetail({
       setTone({ ...tone, is_favorite: next, favorites_count: tone.favorites_count + (next ? 1 : -1) });
     } catch (e) {
       setError((e as Error).message);
+    }
+  };
+
+  const playAction = playActionFor(format, tone?.gear);
+
+  const useInPlay = async (m: Model) => {
+    if (!tone) return;
+    setPlayBusy(m.id);
+    setPlayNotice(null);
+    setError(null);
+    try {
+      await api.useInPlay(m.id, tone.id, tone.title, tone.gear);
+      setPlayNotice(`${m.name} ${playAction.done}.`);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setPlayBusy(null);
     }
   };
 
@@ -238,6 +260,14 @@ export function ToneDetail({
                     </button>
                   )}
                 </div>
+                {playNotice && (
+                  <div className="info small lib-notice">
+                    <span>{playNotice}</span>
+                    <button className="link small" onClick={onOpenPlay}>
+                      Open Play
+                    </button>
+                  </div>
+                )}
                 {!models && !error && <div className="loading">Loading models…</div>}
                 {models && models.length === 0 && (
                   <div className="muted">
@@ -257,6 +287,14 @@ export function ToneDetail({
                         {isNam && rigPreview.ready && (
                           <RigPlayButton preview={rigPreview} model={m} />
                         )}
+                        <button
+                          className="btn small"
+                          disabled={playBusy !== null}
+                          title={playAction.title}
+                          onClick={() => void useInPlay(m)}
+                        >
+                          {playBusy === m.id ? '…' : playAction.label}
+                        </button>
                       </li>
                     ))}
                   </ul>

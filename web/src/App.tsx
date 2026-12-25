@@ -1,13 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, api, type ListKind } from './api.ts';
 import { AudioSearch } from './components/AudioSearch.tsx';
+import { BackingTracks } from './components/BackingTracks.tsx';
 import { Creators } from './components/Creators.tsx';
+import { Library, type LibrarySection } from './components/Library.tsx';
+import { Pedalboards, type BoardPick } from './components/Pedalboards.tsx';
+import { PlayRig } from './components/PlayRig.tsx';
+import { PlaySelect } from './components/PlaySelect.tsx';
+import { Recorder } from './components/Recorder.tsx';
 import { JobsPanel } from './components/JobsPanel.tsx';
 import { LiveRigButton, LiveRigPanel } from './components/LiveRig.tsx';
+import { OPEN_TAB_EVENT } from './components/PiPedalPreview.tsx';
 import { SignIn } from './components/SignIn.tsx';
 import { ToneCard } from './components/ToneCard.tsx';
 import { ToneDetail } from './components/ToneDetail.tsx';
 import { openTone3000Popup, type PopupResult } from './popup.ts';
+import { THEORY_HASH } from './theory/routes.ts';
 import {
   FORMAT_LABELS,
   GEAR_LABELS,
@@ -20,15 +28,25 @@ import {
   type Tone,
 } from './types.ts';
 
-type Tab = ListKind | 'sound' | 'creators' | 'installed';
+type Tab = Exclude<ListKind, 'created'> | 'play' | 'pedalboards' | 'library' | 'backing' | 'record' | 'sound' | 'creators' | 'installed';
+/** Tabs with their own content instead of a TONE3000 tone list. */
+const OWN_TABS: Tab[] = ['play', 'pedalboards', 'library', 'backing', 'record', 'sound', 'creators'];
+/** Backing tracks opened the Library's amps with Change amp: selecting a capture goes back there. */
+type AmpReturn = { to: 'backing' };
+/** A recording's guitar opened Pedalboards to pick one: picking goes back to Record. */
+type BoardReturn = { guitar: 1 | 2; currentId: string };
 
 const TABS: { id: Tab; label: string }[] = [
+  { id: 'play', label: 'Play' },
   { id: 'trending', label: 'Trending' },
   { id: 'latest', label: 'Latest' },
   { id: 'favorited', label: 'Favorites' },
   { id: 'downloaded', label: 'Downloaded' },
-  { id: 'created', label: 'Created' },
+  { id: 'pedalboards', label: 'Pedalboards' },
   { id: 'search', label: 'Search' },
+  { id: 'library', label: 'Library' },
+  { id: 'backing', label: 'Backing tracks' },
+  { id: 'record', label: 'Record' },
   { id: 'sound', label: 'Search by sound' },
   { id: 'creators', label: 'Creators' },
   { id: 'installed', label: 'On PiPedal' },
@@ -62,7 +80,13 @@ function usePersistentState<T extends string>(key: string, initial: T): [T, (val
 export function App() {
   const [status, setStatus] = useState<Status | null>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
-  const [tab, setTab] = usePersistentState<Tab>('t3k.tab', 'trending');
+  const [storedTab, setTab] = usePersistentState<Tab>('t3k.tab', 'trending');
+  const tab: Tab = (storedTab as string) === 'amps' ? 'library' : (storedTab as string) === 'created' ? 'pedalboards' : storedTab;
+  const [libraryRequest, setLibraryRequest] = useState<{ section: LibrarySection; at: number } | null>(null);
+  const openLibrary = (section: LibrarySection) => {
+    setLibraryRequest({ section, at: Date.now() });
+    setTab('library');
+  };
   const [format, setFormat] = usePersistentState<Format>('t3k.format', 'nam');
   const [architecture, setArchitecture] = usePersistentState<Architecture>('t3k.architecture', '2');
   const [gear, setGear] = useState('');
@@ -82,6 +106,21 @@ export function App() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [openToneId, setOpenToneId] = useState<number | null>(toneIdFromHash());
   const [rigOpen, setRigOpen] = useState(false);
+  const [ampReturn, setAmpReturn] = useState<AmpReturn | null>(null);
+  const ampPickReturn = ampReturn
+    ? () => {
+        setAmpReturn(null);
+        setTab(ampReturn.to);
+      }
+    : undefined;
+  const [boardReturn, setBoardReturn] = useState<BoardReturn | null>(null);
+  const boardPick: BoardPick | undefined = boardReturn
+    ? {
+        label: `Guitar ${boardReturn.guitar}`,
+        currentId: boardReturn.currentId,
+        pick: (id) => api.recordBoard(boardReturn.guitar, id).then(() => undefined),
+      }
+    : undefined;
   const requestId = useRef(0);
 
   const refreshStatus = useCallback(async () => {
@@ -127,12 +166,31 @@ export function App() {
   }, [refreshStatus]);
 
   useEffect(() => {
-    const onHash = () => setOpenToneId(toneIdFromHash());
+    const onHash = () => {
+      setOpenToneId(toneIdFromHash());
+      if (THEORY_HASH.test(window.location.hash)) setTab('backing');
+    };
+    if (THEORY_HASH.test(window.location.hash)) setTab('backing');
     window.addEventListener('hashchange', onHash);
-    return () => window.removeEventListener('hashchange', onHash);
+    const onOpenTab = (e: Event) => {
+      const id = (e as CustomEvent<Tab>).detail;
+      if (TABS.some((t) => t.id === id)) setTab(id);
+    };
+    window.addEventListener(OPEN_TAB_EVENT, onOpenTab);
+    return () => {
+      window.removeEventListener('hashchange', onHash);
+      window.removeEventListener(OPEN_TAB_EVENT, onOpenTab);
+    };
   }, []);
 
   const signedIn = status?.signedIn ?? false;
+  /** The Library's amps need ToneGrid's amp library on the server, its presets ToneGrid's ToneBank. */
+  const curatedAvailable = status?.curatedAvailable ?? false;
+  const libraryAvailable = curatedAvailable || (status?.tonebankAvailable ?? false);
+
+  useEffect(() => {
+    if (status && !libraryAvailable && tab === 'library') setTab('backing');
+  }, [status, libraryAvailable, tab, setTab]);
 
   useEffect(() => {
     if (!signedIn) return;
@@ -152,7 +210,17 @@ export function App() {
 
   const loadPage = useCallback(
     async (pageNumber: number) => {
-      if (tab === 'installed' || tab === 'sound' || tab === 'creators') return;
+      if (
+        tab === 'installed' ||
+        tab === 'play' ||
+        tab === 'pedalboards' ||
+        tab === 'library' ||
+        tab === 'backing' ||
+        tab === 'record' ||
+        tab === 'sound' ||
+        tab === 'creators'
+      )
+        return;
       if (tab === 'search' && !query && !gear && !sort && !creator) {
         setTones([]);
         setTotalPages(1);
@@ -286,23 +354,33 @@ export function App() {
       )}
 
       <nav className="tabs">
-        {TABS.map((t) => (
-          <button key={t.id} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>
+        {TABS.filter((t) => t.id !== 'library' || libraryAvailable).map((t) => (
+          <button
+            key={t.id}
+            className={tab === t.id ? 'active' : ''}
+            onClick={() => {
+              setAmpReturn(null);
+              setBoardReturn(null);
+              setTab(t.id);
+            }}
+          >
             {t.label}
             {t.id === 'installed' && library.length > 0 && <span className="count">{library.length}</span>}
           </button>
         ))}
       </nav>
 
-      <div className="filters" hidden={tab === 'sound' || tab === 'creators'}>
-        <div className="segmented">
-          {(['nam', 'ir'] as Format[]).map((f) => (
-            <button key={f} className={format === f ? 'active' : ''} onClick={() => setFormat(f)}>
-              {FORMAT_LABELS[f]}
-            </button>
-          ))}
-        </div>
-        {format === 'nam' && (
+      <div className="filters" hidden={OWN_TABS.includes(tab)}>
+        {tab !== 'downloaded' && (
+          <div className="segmented">
+            {(['nam', 'ir'] as Format[]).map((f) => (
+              <button key={f} className={format === f ? 'active' : ''} onClick={() => setFormat(f)}>
+                {FORMAT_LABELS[f]}
+              </button>
+            ))}
+          </div>
+        )}
+        {format === 'nam' && tab !== 'downloaded' && (
           <div className="segmented" title="NAM architecture. PiPedal 2.0+ supports A2, which sounds better and uses less CPU.">
             {(['2', '1'] as Architecture[]).map((a) => (
               <button key={a} className={architecture === a ? 'active' : ''} onClick={() => setArchitecture(a)}>
@@ -320,7 +398,7 @@ export function App() {
             ))}
           </select>
         )}
-        {(tab === 'search' || tab === 'favorited' || tab === 'downloaded' || tab === 'created') && (
+        {(tab === 'search' || tab === 'favorited' || tab === 'downloaded') && (
           <form
             className="search"
             onSubmit={(e) => {
@@ -364,7 +442,7 @@ export function App() {
         </p>
       )}
 
-      {listError && tab !== 'sound' && tab !== 'creators' && <div className="alert">{listError}</div>}
+      {listError && !OWN_TABS.includes(tab) && <div className="alert">{listError}</div>}
 
       <main>
         <AudioSearch
@@ -376,7 +454,53 @@ export function App() {
           onQueued={refreshJobs}
         />
         <Creators visible={tab === 'creators'} onShowTones={showCreatorTones} onSearchBySound={searchCreatorBySound} />
-        {tab === 'sound' || tab === 'creators' ? null : tab === 'installed' ? (
+        <PlayRig
+          visible={tab === 'play'}
+          onChangeAmp={curatedAvailable ? () => openLibrary('amps') : undefined}
+          onChangeCabinet={libraryAvailable ? () => openLibrary('cabinets') : undefined}
+          onOpenLibrary={libraryAvailable ? () => openLibrary('tonebank') : undefined}
+        />
+        <Pedalboards
+          visible={tab === 'pedalboards'}
+          onOpenPlay={() => setTab('play')}
+          pickFor={boardPick}
+          onReturn={
+            boardReturn
+              ? () => {
+                  setBoardReturn(null);
+                  setTab('record');
+                }
+              : undefined
+          }
+        />
+        {libraryAvailable && (
+          <Library
+            visible={tab === 'library'}
+            request={libraryRequest}
+            onOpenTone={openTone}
+            onOpenPlay={() => setTab('play')}
+            onReturn={ampPickReturn}
+          />
+        )}
+        <BackingTracks
+          visible={tab === 'backing'}
+          onChangeAmp={
+            curatedAvailable
+              ? () => {
+                  setAmpReturn({ to: 'backing' });
+                  openLibrary('amps');
+                }
+              : undefined
+          }
+        />
+        <Recorder
+          visible={tab === 'record'}
+          onChangeBoard={(guitar, currentId) => {
+            setBoardReturn({ guitar, currentId });
+            setTab('pedalboards');
+          }}
+        />
+        {OWN_TABS.includes(tab) ? null : tab === 'installed' ? (
           installedList.length === 0 ? (
             <div className="empty">No {FORMAT_LABELS[format]} tones installed with this downloader yet.</div>
           ) : (
@@ -411,7 +535,13 @@ export function App() {
             )}
             <div className="grid">
               {tones.map((tone) => (
-                <ToneCard key={tone.id} tone={tone} installed={installedByTone.has(tone.id)} onOpen={(t) => openTone(t.id)} />
+                <ToneCard
+                  key={tone.id}
+                  tone={tone}
+                  installed={installedByTone.has(tone.id)}
+                  onOpen={(t) => openTone(t.id)}
+                  footer={tab === 'downloaded' ? <PlaySelect tone={tone} architecture={architecture} /> : undefined}
+                />
               ))}
               {(tab === 'trending' || tab === 'latest') && tones.length > 0 && (
                 <button className="tone-card discover" onClick={browseTone3000}>
@@ -441,6 +571,10 @@ export function App() {
           onClose={closeTone}
           onQueued={refreshJobs}
           onOpenRig={() => setRigOpen(true)}
+          onOpenPlay={() => {
+            closeTone();
+            setTab('play');
+          }}
           onShowCreator={(username) => {
             closeTone();
             showCreatorTones(username);

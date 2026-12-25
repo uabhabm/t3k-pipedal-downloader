@@ -77,6 +77,9 @@ Settings come from environment variables or a JSON file (`config.json` in the wo
 | `tlsCert` / `tlsKey` | `T3K_TLS_CERT` / `T3K_TLS_KEY` | (HTTP when unset) |
 | `pipedalUrl` | `PIPEDAL_WS_URL` | `ws://127.0.0.1:<port>/pipedal`, with PiPedal's port from `/var/pipedal/config/service.conf` (80 or 81) |
 | `pipedalProxyPort` / `pipedalProxyHost` | `PIPEDAL_PROXY_PORT` / `PIPEDAL_PROXY_HOST` | `8096` / `127.0.0.1` (port `0` disables the PiPedal UI proxy) |
+| `toneGridDir` | `T3K_TONEGRID_DIR` | Empty: ToneGrid is looked for in `/usr/local/lib/vst3`, `/usr/lib/vst3`, `/usr/lib/tonegrid`, `/opt/tonegrid` and `~/.vst3` (its amps fill the Curated amps tab; see [Install on PiPedal](docs/install-on-pipedal.md#curated-amp-library)) |
+| `curatedDir` | `T3K_CURATED_DIR` | Empty: use ToneGrid's amps (or `./jam/PLAY/Amps` in development). Set it to use your own amp library folder instead |
+| `ytDlpPath` / `ffmpegPath` | `T3K_YTDLP` / `T3K_FFMPEG` | `yt-dlp` / `ffmpeg` on the `PATH` (for the Backing tracks tab, and ffmpeg for the Record tab; see [Install on PiPedal](docs/install-on-pipedal.md#backing-tracks)) |
 
 ## Security
 
@@ -90,7 +93,9 @@ server/            Express backend (TypeScript)
   t3kClient.ts     Token storage and refresh, rate-limited authenticated fetch
   downloader.ts    Download queue; writes into PiPedal's folders; library index
   audition.ts      Model file proxy (with cache) and installed-IR listing for the browser player
-  pipedal.ts       PiPedal websocket client: the TONE3000 Preview preset behind ▶ Rig
+  pipedal.ts       PiPedal websocket client: the TONE3000 Play preset behind ▶ Rig
+  play.ts          Play tab: the Play preset's pedals, amp, effects and cabinet; Library rigs; save as preset
+  tonegridGear.ts  ToneGrid's NAM pedal captures and cabinet IRs
   audioSearch.ts   Search by sound: upload, Tone2Vec embedding, similar models
   pipedalProxy.ts  Serves PiPedal's web UI through an HTTPS tunnel hostname
   readme.ts        PiPedal-compatible README.md generator
@@ -108,6 +113,7 @@ This is an independent integration built on the [TONE3000 API](https://www.tone3
 
 - [PiPedal](https://github.com/rerdavies/pipedal) and [ToobAmp](https://github.com/rerdavies/ToobAmp) by Robin Davies (MIT). The filename encoding and the tone info cards mirror PiPedal's own TONE3000 downloader, so files land where PiPedal expects them.
 - [neural-amp-modeler-wasm](https://github.com/tone-3000/neural-amp-modeler-wasm), TONE3000's NAM web player and DI clips.
+- [radzionc/guitar](https://github.com/radzionc/guitar) by Radzion Chachura (MIT): the guitar theory views on the Backing tracks tab, with their scale patterns, CAGED shapes, triads and song list. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## License
 

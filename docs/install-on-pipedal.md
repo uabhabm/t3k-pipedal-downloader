@@ -25,6 +25,7 @@ The downloader runs as a systemd service on the same machine as PiPedal, next to
 
 - **Internet access** on the PiPedal machine during installation (npm installs two small runtime packages, Express and ws) and while you use the app.
 - **ffmpeg** and a **PiPedal service setting**, only for ▶ Rig's sample tracks: `sudo apt install ffmpeg`, and `LimitNICE` as [step 5](#5-pipedal-settings-for--rig-sample-tracks) shows. The install script reminds you if either is missing.
+- **yt-dlp** and ffmpeg, only for the Backing tracks tab; see [Backing tracks](#backing-tracks).
 
 ## 2. Get a TONE3000 API key
 
@@ -98,9 +99,47 @@ You can now browse, install, and use ▶ Rig and **Search by sound**.
    sudo systemctl daemon-reload && sudo systemctl restart pipedald
    ```
 
-The first time you press ▶ Rig, the app creates a preset called **TONE3000 Preview** in PiPedal's current bank (TooB File Player → TooB Neural Amp Modeler). Your own presets are never changed. See [How it works](how-it-works.md#rig-preview-playing-a-capture-through-your-rig) for the signal path.
+The first time you press ▶ Rig, the app creates a preset called **TONE3000 Play** in PiPedal's current bank (TooB File Player → TooB Neural Amp Modeler → TooB Cab IR, switched off → TooB File Player, the last one for backing tracks); the **Play** tab adds pedals and effects to it. A **TONE3000 Preview** preset from an older version is renamed. Your own presets are never changed. See [How it works](how-it-works.md#rig-preview-playing-a-capture-through-your-rig) for the signal path.
 
 If PiPedal feeds a guitar amp and speaker, amp-only captures sound most natural: the speaker is the cabinet. Captures that include a cabinet (amp + cab, full rig) suit a full-range (FRFR) speaker or headphones.
+
+### Curated amp library
+
+The **Curated amps** tab shows the 300 amp captures that come with [ToneGrid](https://www.tonegrid.net/), a free guitar app. The app doesn't ship or copy them: it reads them where ToneGrid is installed, and the tab only appears when ToneGrid is installed on the PiPedal machine. ToneGrid for Linux runs on 64-bit Intel and AMD (x86_64) only, so a Raspberry Pi can't use this tab.
+
+Get the Linux ZIP from [tonegrid.net/download](https://www.tonegrid.net/download/), and install its VST3 bundle system-wide. This is the manual method from ToneGrid's README, into the system VST3 folder instead of `~/.vst3`, so the app's service account can read it. It needs no extra packages:
+
+```bash
+cd /tmp
+curl -LO https://github.com/tonegrid/tonegrid-downloads/releases/download/ToneGrid-Beta/ToneGrid-1.1.891-linux-x86_64.zip
+python3 -m zipfile -e ToneGrid-1.1.891-linux-x86_64.zip .
+sudo mkdir -p /usr/local/lib/vst3
+sudo cp -r ToneGrid-1.1.891-linux-x86_64/ToneGrid.vst3 /usr/local/lib/vst3/
+sudo chmod -R a+rX /usr/local/lib/vst3/ToneGrid.vst3
+rm -rf ToneGrid-1.1.891-linux-x86_64 ToneGrid-1.1.891-linux-x86_64.zip
+```
+
+The link names the version on the download page at the time of writing; take the current one from that page. To update, replace the folder the same way. To remove ToneGrid, delete `/usr/local/lib/vst3/ToneGrid.vst3`; the tab disappears.
+
+The app also finds ToneGrid installed by its own installer (the `tonegrid` or `tonegrid-vst3` package, in `/usr/lib/tonegrid` or `/usr/lib/vst3`), copied to a user's `~/.vst3` (that home folder must be readable by `pipedal_d`), or unpacked in `/opt/tonegrid`. For another place, set `toneGridDir` in the config or `T3K_TONEGRID_DIR`. The installer's packages pull in about 140 desktop libraries for ToneGrid's own window, which the app doesn't need.
+
+The app looks for ToneGrid again every few seconds, so installing, updating or removing it needs no restart. To use your own library instead, set `curatedDir` (or `T3K_CURATED_DIR`) to a folder with the same layout: one folder per category (`01 - Clean`, `02 - Edge`, ...), and in it one folder per amp with its `.nam` captures and a `thumbnail.png`.
+
+With the same VST3 bundle installed, the **Library** tab reads ToneGrid's song presets from `Contents/Resources/Presets/ToneBank/tonebank.json`. **▶ Rig** loads a preset's NAM pedals, amp, effects and cabinet IR into the Play tab, using ToneGrid's pedal captures (`PLAY/Pedals`) and cabinet IRs (`PLAY/Cabinets`). See [How it works](how-it-works.md#play-tab).
+
+### Backing tracks
+
+The **Backing tracks** tab downloads the audio of YouTube videos with [yt-dlp](https://github.com/yt-dlp/yt-dlp) and cuts it with ffmpeg. Install both on the PiPedal machine:
+
+```bash
+sudo apt install ffmpeg
+sudo curl -L https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp
+sudo chmod a+rx /usr/local/bin/yt-dlp
+```
+
+Use the standalone yt-dlp from GitHub rather than the distribution's package: YouTube changes often, and old versions stop working. Update it with `sudo yt-dlp -U`. yt-dlp needs a JavaScript runtime for YouTube, and the app gives it the Node.js it runs on. The tab shows these commands too when a tool is missing; no restart is needed after installing them.
+
+Tracks are saved as FLAC in `/var/pipedal/audio_uploads/shared/audio/Tracks/Backing tracks`, so they also show up in TooB File Player's file browser. Thumbnails and the downloaded audio are kept in `/var/lib/t3k-downloader/backing`. Download only what you have the right to use, for your own practice.
 
 ## 6. Optional: remote access with Cloudflare Tunnel
 
@@ -149,8 +188,10 @@ This leaves everything in PiPedal's folders. Remove what you no longer want:
 
 - installed tones: `/var/pipedal/audio_uploads/NeuralAmpModels/<tone>` and `/var/pipedal/audio_uploads/CabIR/<tone>`, also from PiPedal's file browser;
 - ▶ Rig's preview captures: `/var/pipedal/audio_uploads/NeuralAmpModels/.t3k-preview`;
+- the Play tab's pedal captures and cabinet IRs: `/var/pipedal/audio_uploads/NeuralAmpModels/.t3k-play` and `/var/pipedal/audio_uploads/CabIR/.t3k-play` (presets saved with **Save as preset…** use `.t3k-play/saved`);
 - the DI clips: `/var/pipedal/audio_uploads/shared/audio/Tracks/.t3k-samples`;
-- the **TONE3000 Preview** preset, in PiPedal.
+- backing tracks: `/var/pipedal/audio_uploads/shared/audio/Tracks/Backing tracks`;
+- the **TONE3000 Play** preset, in PiPedal.
 
 ## Troubleshooting
 
@@ -161,6 +202,7 @@ The service log shows what the server does: `journalctl -u t3k-downloader -f`.
 | "PiPedal's preset … has unsaved changes" | ▶ Rig switches presets, which would lose your edits. Save the preset in PiPedal, or reload it to discard the changes, then press ▶ Rig again. |
 | "TooB File Player never finished loading the sample track" | Allow thread priority for `pipedald` ([step 5](#5-pipedal-settings-for--rig-sample-tracks)). |
 | "TooB File Player couldn't load the sample track" | Install ffmpeg: `sudo apt install ffmpeg`. |
+| A backing track stops with a yt-dlp error | Update yt-dlp: `sudo yt-dlp -U`. Private, removed and age-restricted videos can't be downloaded. |
 | "PiPedal isn't reachable from this server" | The downloader must run on the PiPedal machine. Check that `pipedald` runs, and set `pipedalUrl` if PiPedal uses an unusual port. |
 | "The server can't write to /var/pipedal/audio_uploads" | The service must run as `pipedal_d`; reinstall with `deploy/install.sh`. |
 | No sound from Test play in the browser, or no guitar input | Open the app over HTTPS (`https://…:8095`) and accept the certificate. Guitar input needs microphone permission. |
