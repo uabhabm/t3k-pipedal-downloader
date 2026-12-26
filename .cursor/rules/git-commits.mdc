@@ -1,0 +1,14 @@
+---
+description: Git commits must not mention Cursor or Grok Build
+alwaysApply: true
+---
+
+# Git commits
+
+This repo is published on GitHub under the user's identity only.
+
+- Do **not** add `Co-authored-by`, `Made-with`, or any trailer/footer that names Cursor, Grok Build, or `cursoragent@cursor.com`.
+- Commit messages should be a plain subject (and optional body) describing the change — nothing about which tool wrote the code.
+- Use normal `git commit` with `-m`; do not use flags or templates that inject agent attribution.
+- Do not change `git config` user.name or user.email for commits in this repository.
+- If this environment still appends a co-author trailer to `git commit`, recreate the commit with `git commit-tree` on `HEAD^{tree}` and the same parent instead.
