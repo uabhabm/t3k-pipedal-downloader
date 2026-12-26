@@ -14,17 +14,43 @@ const RECORDING_POLL_MS = 1_000;
 
 const guitarTracksChanged = () => window.dispatchEvent(new Event(GUITAR_TRACKS_EVENT));
 
-/** The rig's input (block `input`'s output) and PiPedal's output levels from the server's event stream; none when null. */
+const METER_RETRY_MS = 3_000;
+
+function usePageVisible(): boolean {
+  const [shown, setShown] = useState(!document.hidden);
+  useEffect(() => {
+    const update = () => setShown(!document.hidden);
+    document.addEventListener('visibilitychange', update);
+    return () => document.removeEventListener('visibilitychange', update);
+  }, []);
+  return shown;
+}
+
+/**
+ * The rig's input (block `input`'s output) and PiPedal's output levels over the server's meter socket; none when
+ * `input` is null or the browser tab is in the background.
+ */
 function useMeters(input: number | null): MeterFeed | null {
   const [feed, setFeed] = useState<MeterFeed | null>(null);
+  const shown = usePageVisible();
   useEffect(() => {
-    if (input === null) return;
+    if (input === null || !shown) return;
     const listeners = new Map<string, Set<(level: MeterLevel) => void>>();
-    const source = new EventSource(`/api/play/meters?input=${input}`);
-    source.onmessage = (event) => {
-      const { id, ...level } = JSON.parse(event.data as string) as MeterLevel & { id: string };
-      listeners.get(id)?.forEach((listener) => listener(level));
+    const url = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/play/meters?input=${input}`;
+    let socket: WebSocket | null = null;
+    let retry: number | undefined;
+    let closed = false;
+    const connect = () => {
+      socket = new WebSocket(url);
+      socket.onmessage = (event) => {
+        const { id, ...level } = JSON.parse(event.data as string) as MeterLevel & { id: string };
+        listeners.get(id)?.forEach((listener) => listener(level));
+      };
+      socket.onclose = () => {
+        if (!closed) retry = window.setTimeout(connect, METER_RETRY_MS);
+      };
     };
+    connect();
     setFeed({
       listen(id, listener) {
         const set = listeners.get(id) ?? new Set();
@@ -33,10 +59,12 @@ function useMeters(input: number | null): MeterFeed | null {
       },
     });
     return () => {
-      source.close();
+      closed = true;
+      window.clearTimeout(retry);
+      socket?.close();
       setFeed(null);
     };
-  }, [input]);
+  }, [input, shown]);
   return feed;
 }
 
