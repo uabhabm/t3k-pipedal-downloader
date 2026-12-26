@@ -755,7 +755,8 @@ function StageCard({
   onControl: (symbol: string, value: number, commit: boolean) => void;
 }) {
   const knobs = stage.controls.filter((c) => onCard(stage, c));
-  // Only the selected block (orange frame) can be changed, so a stray drag over the board changes nothing.
+  // Only the selected block's (orange frame) knobs can be turned, so a stray drag over the board changes nothing. The
+  // on/off switch works on any block: a click can't change it by accident the way a drag turns a knob.
   const locked = !selected;
   return (
     <div
@@ -793,10 +794,10 @@ function StageCard({
         </div>
       )}
       <button
-        className={`play-led ${stage.enabled ? 'on' : ''} ${locked ? 'locked' : ''}`}
+        className={`play-led ${stage.enabled ? 'on' : ''}`}
         disabled={busy}
-        onClick={locked ? onSelect : onToggle}
-        title={locked ? 'Locked: click to select the block, then here to switch it' : stage.enabled ? 'On: click to bypass' : 'Bypassed: click to turn on'}
+        onClick={onToggle}
+        title={stage.enabled ? 'On: click to bypass' : 'Bypassed: click to turn on'}
         aria-label={`${stage.title} ${stage.enabled ? 'on' : 'off'}`}
       />
     </div>
