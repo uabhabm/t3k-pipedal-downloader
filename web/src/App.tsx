@@ -28,9 +28,9 @@ import {
   type Tone,
 } from './types.ts';
 
-type Tab = Exclude<ListKind, 'created'> | 'play' | 'pedalboards' | 'library' | 'backing' | 'record' | 'sound' | 'creators' | 'installed';
+type Tab = Exclude<ListKind, 'created'> | 'play' | 'pedalboards' | 'library' | 'backing' | 'record' | 'sound' | 'creators' | 'installed' | 'system';
 /** Tabs with their own content instead of a TONE3000 tone list. */
-const OWN_TABS: Tab[] = ['play', 'pedalboards', 'library', 'backing', 'record', 'sound', 'creators'];
+const OWN_TABS: Tab[] = ['play', 'pedalboards', 'library', 'backing', 'record', 'sound', 'creators', 'system'];
 /** Backing tracks opened the Library's amps with Change amp: selecting a capture goes back there. */
 type AmpReturn = { to: 'backing' };
 /** A recording's guitar opened Pedalboards to pick one: picking goes back to Record. */
@@ -50,6 +50,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'sound', label: 'Search by sound' },
   { id: 'creators', label: 'Creators' },
   { id: 'installed', label: 'On PiPedal' },
+  { id: 'system', label: 'System' },
 ];
 
 const GEARS = ['', 'amp', 'amp-cab', 'pedal', 'outboard', 'cab', 'space', 'experimental'];
@@ -218,7 +219,8 @@ export function App() {
         tab === 'backing' ||
         tab === 'record' ||
         tab === 'sound' ||
-        tab === 'creators'
+        tab === 'creators' ||
+        tab === 'system'
       )
         return;
       if (tab === 'search' && !query && !gear && !sort && !creator) {
@@ -500,6 +502,13 @@ export function App() {
             setTab('pedalboards');
           }}
         />
+        {tab === 'system' && (
+          <iframe
+            className="system-docs-frame"
+            src="/docs/system/index.html"
+            title="Systembeskrivning"
+          />
+        )}
         {OWN_TABS.includes(tab) ? null : tab === 'installed' ? (
           installedList.length === 0 ? (
             <div className="empty">No {FORMAT_LABELS[format]} tones installed with this downloader yet.</div>

@@ -34,6 +34,24 @@ if [[ ! -f "$CONFIG_DIR/config.json" ]]; then
   cp deploy/config.example.json "$CONFIG_DIR/config.json"
   echo "Created $CONFIG_DIR/config.json. Add your TONE3000 publishable key to it."
 fi
+
+INSTALL_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+if [[ -d "$INSTALL_ROOT/docs/system" ]]; then
+  if [[ -f "$INSTALL_ROOT/scripts/build-manual-html.mjs" ]]; then
+    node "$INSTALL_ROOT/scripts/build-manual-html.mjs" || true
+  fi
+  mkdir -p "$CONFIG_DIR/docs"
+  cp -r "$INSTALL_ROOT/docs/system/"* "$CONFIG_DIR/docs/"
+  if [[ -d "$INSTALL_ROOT/docs/images" ]]; then
+    cp -r "$INSTALL_ROOT/docs/images" "$CONFIG_DIR/docs/"
+  fi
+  if [[ -x "$INSTALL_ROOT/deploy/build-system-pdf.sh" ]]; then
+    bash "$INSTALL_ROOT/deploy/build-system-pdf.sh" || true
+    [[ -f "$INSTALL_ROOT/docs/system/systembeskrivning.pdf" ]] && cp "$INSTALL_ROOT/docs/system/systembeskrivning.pdf" "$CONFIG_DIR/docs/"
+  fi
+  chmod -R a+rX "$CONFIG_DIR/docs"
+  echo "Installed system documentation in $CONFIG_DIR/docs/ (open /docs/system/ in the app)."
+fi
 chown root:pipedal_d "$CONFIG_DIR/config.json"
 chmod 640 "$CONFIG_DIR/config.json"
 
