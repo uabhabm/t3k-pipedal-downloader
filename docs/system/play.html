@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Play-kedjan — NAM och LV2</title>
+    <link rel="stylesheet" href="system.css" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="app" href="/">← T3K-appen</a>
+      <nav class="pages" aria-label="Systemdokumentation">
+        <a href="index.html">Översikt</a>
+        <a href="arkitektur.html">Arkitektur</a>
+        <a href="ljudvagar.html">Ljudvägar</a>
+        <a href="play.html" aria-current="page">Play-kedjan</a>
+        <a href="library.html">Library</a>
+        <a href="tone3000.html">TONE3000</a>
+        <a href="backing.html">Backing tracks</a>
+        <a href="record.html">Record</a>
+        <a href="plugins.html">LV2-plugins</a>
+        <a href="manual.sv.html">Bruksanvisning</a>
+        <a href="manual.en.html">Manual (EN)</a>
+        <a href="systembeskrivning.pdf">System PDF</a>
+      </nav>
+    </header>
+    <main class="wrap">
+      <h1>Play-kedjan</h1>
+      <p class="lead">
+        Fliken <strong>Play</strong> speglar PiPedal-presetet <strong>TONE3000 Play</strong>. Servern (<code>server/play.ts</code>) delar
+        pedalbrädet i <code>pre</code> → <code>amp</code> (sista NAM) → <code>post</code> → <code>cab</code> (TooB Cab IR).
+      </p>
+
+      <pre class="mermaid">
+flowchart LR
+  IN[Ingång / File Player] --> PRE[pre-block]
+  subgraph PRE [Före förstärkare]
+    D[Distortion LV2]
+    C[Kompressor]
+    E[EQ parametrisk]
+    P[NAM pedal-captures]
+  end
+  PRE --> AMP[NAM amp capture]
+  AMP --> POST[post-block]
+  subgraph POST [Efter förstärkare]
+    DL[Delay]
+    RV[Reverb Freeverb eller convolution]
+    CH[Chorus Flanger]
+  end
+  POST --> CAB[TooB Cab IR]
+  CAB --> BT[Backing File Player]
+  BT --> OUT[PiPedal ut]
+      </pre>
+
+      <h2>Signalkomponenter</h2>
+      <table>
+        <thead><tr><th>Block</th><th>PiPedal / LV2</th><th>Källa</th></tr></thead>
+        <tbody>
+          <tr><td>Dist / OD</td><td>Valfri LV2 eller NAM pedal-capture</td><td>PiPedal-katalog, ToneGrid PLAY/Pedals, TONE3000</td></tr>
+          <tr><td>Kompressor / EQ</td><td>TooB, Calf, andra LV2</td><td>System-PiPedal, apt</td></tr>
+          <tr><td>NAM amp</td><td>TooB Neural Amp Modeler</td><td>TONE3000, Curated amps, Library-match</td></tr>
+          <tr><td>Reverb / delay</td><td>TooB Delay, Freeverb, convolution</td><td>Inbyggt i Play-mappning från ToneGrid rack</td></tr>
+          <tr><td>Cab-sim</td><td>TooB Cab IR</td><td>ToneGrid cabinets, egna IR, TONE3000</td></tr>
+        </tbody>
+      </table>
+
+      <h2>Förinspelat ljud</h2>
+      <p>
+        DI-samples för ▶ Rig hämtas från TONE3000:s wasm-repo. Spår spelas i dold File Player före kedjan. Gitarr och sample kan
+        mixas. VU-mätare (IN/OUT) kommer från PiPedals websocket (<code>/api/play/meters</code>, SSE).
+      </p>
+
+      <h2>Library → Play</h2>
+      <p>ToneGrid-presets mappas: NAM-pedaler och amp via SHA-256 till factory-filer, delay/reverb/chorus till TooB, algoritmiska pedaler listas som ej tillgängliga i PiPedal.</p>
+
+      <div class="footer"><a href="plugins.html">Var pluginen kommer ifrån →</a></div>
+    </main>
+    <script src="mermaid.min.js"></script>
+    <script>
+      mermaid.initialize({ startOnLoad: true, theme: 'dark', securityLevel: 'loose' });
+    </script>
+  </body>
+</html>

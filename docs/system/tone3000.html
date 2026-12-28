@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TONE3000 — nedladdning och ▶ Rig</title>
+    <link rel="stylesheet" href="system.css" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="app" href="/">← T3K-appen</a>
+      <nav class="pages" aria-label="Systemdokumentation">
+        <a href="index.html">Översikt</a>
+        <a href="arkitektur.html">Arkitektur</a>
+        <a href="ljudvagar.html">Ljudvägar</a>
+        <a href="play.html">Play-kedjan</a>
+        <a href="library.html">Library</a>
+        <a href="tone3000.html" aria-current="page">TONE3000</a>
+        <a href="backing.html">Backing tracks</a>
+        <a href="record.html">Record</a>
+        <a href="plugins.html">LV2-plugins</a>
+        <a href="manual.sv.html">Bruksanvisning</a>
+        <a href="manual.en.html">Manual (EN)</a>
+        <a href="systembeskrivning.pdf">System PDF</a>
+      </nav>
+    </header>
+    <main class="wrap">
+      <h1>TONE3000</h1>
+      <p class="lead">Servern håller OAuth-token i <code>/var/lib/t3k-downloader/tokens.json</code> och proxar API-anrop.</p>
+
+      <pre class="mermaid">
+sequenceDiagram
+  participant B as Webbläsare
+  participant S as t3k-downloader
+  participant T as TONE3000
+  participant P as PiPedal
+  B->>S: lista / install / ▶ Rig
+  S->>T: REST med token
+  T-->>S: .nam / metadata
+  S->>P: websocket load capture
+  S->>FS: NeuralAmpModels/
+      </pre>
+
+      <h2>Install</h2>
+      <ul>
+        <li>NAM → <code>NeuralAmpModels/&lt;titel&gt;/</code></li>
+        <li>IR → <code>CabIR/&lt;titel&gt;/</code></li>
+        <li>README.md + miniatyr som PiPedals egen TONE3000-integration</li>
+      </ul>
+
+      <h2>▶ Rig</h2>
+      <p>Laddar till <code>.t3k-preview/</code>, byter till TONE3000 Play, spelar via ditt ljudkort — inte via webbläsaren (utom Test play i tonvyn).</p>
+
+      <div class="footer"><a href="index.html">Översikt</a></div>
+    </main>
+    <script src="mermaid.min.js"></script>
+    <script>
+      mermaid.initialize({ startOnLoad: true, theme: 'dark', securityLevel: 'loose' });
+    </script>
+  </body>
+</html>

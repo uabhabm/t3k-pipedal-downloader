@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Backing tracks — YouTube</title>
+    <link rel="stylesheet" href="system.css" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="app" href="/">← T3K-appen</a>
+      <nav class="pages" aria-label="Systemdokumentation">
+        <a href="index.html">Översikt</a>
+        <a href="arkitektur.html">Arkitektur</a>
+        <a href="ljudvagar.html">Ljudvägar</a>
+        <a href="play.html">Play-kedjan</a>
+        <a href="library.html">Library</a>
+        <a href="tone3000.html">TONE3000</a>
+        <a href="backing.html" aria-current="page">Backing tracks</a>
+        <a href="record.html">Record</a>
+        <a href="plugins.html">LV2-plugins</a>
+        <a href="manual.sv.html">Bruksanvisning</a>
+        <a href="manual.en.html">Manual (EN)</a>
+        <a href="systembeskrivning.pdf">System PDF</a>
+      </nav>
+    </header>
+    <main class="wrap">
+      <h1>Backing tracks och YouTube</h1>
+      <p class="lead">
+        Samlingen finns i <code>/var/lib/t3k-downloader/backing/tracks.json</code>. Spelbara FLAC-filer hamnar i PiPedals
+        <code>shared/audio/Tracks/Backing tracks/</code>.
+      </p>
+
+      <pre class="mermaid">
+flowchart LR
+  YT[YouTube] --> YTDLP[yt-dlp ljudström]
+  YTDLP --> FF[ffmpeg klipp Start–End]
+  FF --> FLAC[.flac + omslag]
+  FLAC --> TRK[Backing tracks-mapp]
+  APP[Webbappen] --> SRV[server/backing.ts]
+  SRV --> TRK
+  SRV --> PP[PiPedal File Player 2]
+  GTR[Gitarr kedja] --> FP1[File Player 1]
+  FP1 --> NAM[NAM]
+  NAM --> FP2[File Player backing]
+  FP2 --> OUT[Ut]
+      </pre>
+
+      <h2>Livscykel</h2>
+      <ol>
+        <li><strong>Lägg till:</strong> URL → video-id, oEmbed-titel, cachad miniatyr</li>
+        <li><strong>Kö:</strong> yt-dlp hämtar bästa ljud; ffmpeg skär ut segment; sparar FLAC</li>
+        <li><strong>Spela:</strong> preset TONE3000 Play, andra File Player, transport via websocket</li>
+        <li><strong>MIDI:</strong> Learn sparar bindingar i presetet (fungerar utan öppen app)</li>
+        <li><strong>Guitar theory:</strong> sök <code>ytsearch</code> för låtar — ingen full nedladdning förrän du väljer video</li>
+      </ol>
+
+      <h2>Krav på Pi</h2>
+      <ul>
+        <li><code>yt-dlp</code> och <code>ffmpeg</code> i PATH</li>
+        <li>Internet vid tillägg av nya spår</li>
+      </ul>
+
+      <div class="footer"><a href="record.html">Record med samma backing →</a></div>
+    </main>
+    <script src="mermaid.min.js"></script>
+    <script>
+      mermaid.initialize({ startOnLoad: true, theme: 'dark', securityLevel: 'loose' });
+    </script>
+  </body>
+</html>

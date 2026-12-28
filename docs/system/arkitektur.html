@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Arkitektur — Ubuntu, PiPedal, T3K</title>
+    <link rel="stylesheet" href="system.css" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="app" href="/">← T3K-appen</a>
+      <nav class="pages" aria-label="Systemdokumentation">
+        <a href="index.html">Översikt</a>
+        <a href="arkitektur.html" aria-current="page">Arkitektur</a>
+        <a href="ljudvagar.html">Ljudvägar</a>
+        <a href="play.html">Play-kedjan</a>
+        <a href="library.html">Library</a>
+        <a href="tone3000.html">TONE3000</a>
+        <a href="backing.html">Backing tracks</a>
+        <a href="record.html">Record</a>
+        <a href="plugins.html">LV2-plugins</a>
+        <a href="manual.sv.html">Bruksanvisning</a>
+        <a href="manual.en.html">Manual (EN)</a>
+        <a href="systembeskrivning.pdf">System PDF</a>
+      </nav>
+    </header>
+    <main class="wrap">
+      <h1>Arkitektur</h1>
+      <p class="lead">En PiPedal-dator (Ubuntu eller Raspberry Pi OS) kör både <code>pipedald</code> och <code>t3k-downloader</code>.</p>
+
+      <pre class="mermaid">
+flowchart TB
+  subgraph clients [Klienter i nätverket]
+    PHONE[Telefon / PC webbläsare]
+  end
+  subgraph ubuntu [Ubuntu på PiPedal-datorn]
+    subgraph t3k [t3k-downloader Node.js HTTPS 8095]
+      API[REST API]
+      UI[React webbapp]
+      DOCS[system/docs under etc]
+    end
+    subgraph pp [PiPedal pipedald]
+      WS[Websocket pedalboard]
+      LV2[LV2 NAM File Player IR]
+      JACK[JACK / audio]
+    end
+    FS[("/var/pipedal/audio_uploads")]
+    DATA[("/var/lib/t3k-downloader")]
+    ETC[("/etc/t3k-downloader config cert docs")]
+  end
+  T3KAPI[TONE3000 API]
+  YT[YouTube via yt-dlp]
+  TG[ToneGrid PLAY Presets]
+  PHONE -->|HTTPS| API
+  PHONE --> UI
+  PHONE --> DOCS
+  API --> T3KAPI
+  API --> WS
+  API --> FS
+  API --> DATA
+  WS --> LV2
+  LV2 --> JACK
+  API -.->|läser| TG
+  API -.->|backing| YT
+      </pre>
+
+      <h2>Programvarulager</h2>
+      <table>
+        <thead><tr><th>Komponent</th><th>Roll</th></tr></thead>
+        <tbody>
+          <tr><td><code>pipedald</code></td><td>Realtids-audio, presets, LV2-host, websocket-kontroll</td></tr>
+          <tr><td><code>t3k-downloader</code></td><td>TONE3000-klient, filinstallation, Play/Record/Backing-logik</td></tr>
+          <tr><td>ToneGrid (valfritt)</td><td>Factory NAM-bibliotek, ToneBank JSON, pedal-/cab-katalog</td></tr>
+          <tr><td>yt-dlp + ffmpeg</td><td>Backing tracks från YouTube</td></tr>
+        </tbody>
+      </table>
+
+      <h2>Huvudflöden i appen</h2>
+      <ul>
+        <li><strong>Play</strong> — redigera presetet TONE3000 Play (LV2 + NAM + cab)</li>
+        <li><strong>Library</strong> — ToneGrid song presets, ▶ Rig mappar till Play</li>
+        <li><strong>TONE3000-flikar</strong> — sök, installera captures till PiPedals mappar</li>
+        <li><strong>Backing tracks</strong> — nedladdning och transport via andra File Player</li>
+        <li><strong>Record</strong> — torr inspelning + NAM per gitarrspår</li>
+      </ul>
+
+      <div class="footer">Konfiguration: <code>/etc/t3k-downloader/config.json</code></div>
+    </main>
+    <script src="mermaid.min.js"></script>
+    <script>
+      mermaid.initialize({ startOnLoad: true, theme: 'dark', securityLevel: 'loose' });
+    </script>
+  </body>
+</html>

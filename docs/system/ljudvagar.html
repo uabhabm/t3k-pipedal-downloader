@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ljudvägar — gitarr, förstärkare, FRFR</title>
+    <link rel="stylesheet" href="system.css" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="app" href="/">← T3K-appen</a>
+      <nav class="pages" aria-label="Systemdokumentation">
+        <a href="index.html">Översikt</a>
+        <a href="arkitektur.html">Arkitektur</a>
+        <a href="ljudvagar.html" aria-current="page">Ljudvägar</a>
+        <a href="play.html">Play-kedjan</a>
+        <a href="library.html">Library</a>
+        <a href="tone3000.html">TONE3000</a>
+        <a href="backing.html">Backing tracks</a>
+        <a href="record.html">Record</a>
+        <a href="plugins.html">LV2-plugins</a>
+        <a href="manual.sv.html">Bruksanvisning</a>
+        <a href="manual.en.html">Manual (EN)</a>
+        <a href="systembeskrivning.pdf">System PDF</a>
+      </nav>
+    </header>
+    <main class="wrap">
+      <h1>Ljudvägar i riggen</h1>
+      <p class="lead">
+        PiPedal-processerar allt på Ubuntu-datorn. Webbläsaren skickar bara kommandon; ljudet går aldrig via TONE3000 eller
+        din telefon.
+      </p>
+
+      <h2>Gitarr → ljudkort → rör-förstärkare → gitarrhögtalare</h2>
+      <p>
+        Du spelar live in i ljudkortet. I presetet <strong>TONE3000 Play</strong> går signalen genom valfria
+        pedaler (LV2/NAM), en <strong>Neural Amp Modeler</strong>-capture (förstärkardelen) och eventuellt rack-effekter.
+        <strong>TooB Cab IR</strong> ska oftast vara <em>av</em>: den fysiska högtalaren är redan kabinettet.
+      </p>
+      <pre class="mermaid">
+flowchart LR
+  GTR[Gitarr] --> IFACE[Ljudkort in]
+  IFACE --> DIST[Dist / OD LV2]
+  DIST --> COMP[Kompressor]
+  COMP --> EQ[Equalizer]
+  EQ --> NAM[NAM amp-capture]
+  NAM --> REV[Reverb delay]
+  REV --> OUT[Ljudkort ut]
+  OUT --> TUBE[Rör-förstärkare valfritt]
+  TUBE --> SPK[Gitarrhögtalare]
+      </pre>
+      <p>
+        <strong>Tips:</strong> Välj <em>amp only</em>-captures från TONE3000 (ingen inbyggd cab). Amp+cab-captures genom en
+        riktig högtalare låter ofta dubbelt lådigt.
+      </p>
+
+      <h2>Gitarr → ljudkort → FRFR-högtalare (eller hörlurar)</h2>
+      <p>
+        Fullrange-högtalaren har inget inbyggt kabinett. Då behövs antingen en capture med cab, eller ett aktivt
+        <strong>Cab IR</strong>-block efter NAM (cab-sim).
+      </p>
+      <pre class="mermaid">
+flowchart LR
+  GTR[Gitarr] --> IFACE[Ljudkort in]
+  IFACE --> CHAIN[Pedaler EQ NAM]
+  CHAIN --> CAB[Cab IR cab-sim]
+  CAB --> FX[Reverb delay]
+  FX --> OUT[Ljudkort ut]
+  OUT --> FRFR[FRFR / hörlurar]
+      </pre>
+
+      <h2>Förinspelat ljud (sample / backing) genom samma kedja</h2>
+      <p>
+        <strong>TooB File Player</strong> (dold i presetet) matar in en DI-clip eller tyst passerar gitarr beroende på läge.
+        ▶ Rig med <em>Sample</em> spelar TONE3000:s DI genom NAM; backing tracks använder den andra File Playern efter kedjan.
+      </p>
+      <pre class="mermaid">
+flowchart LR
+  DI[Förinspelad DI eller tyst genomströmning] --> FP[File Player]
+  GTR[Gitarr valfritt] -.-> FP
+  FP --> PRE[pre: dist kompressor EQ]
+  PRE --> NAM[NAM]
+  NAM --> POST[post: reverb delay]
+  POST --> CAB[Cab IR vid FRFR]
+  CAB --> MIX[File Player backing]
+  MIX --> OUT[Ut]
+      </pre>
+
+      <div class="footer"><a href="play.html">Play-kedjan i detalj →</a></div>
+    </main>
+    <script src="mermaid.min.js"></script>
+    <script>
+      mermaid.initialize({ startOnLoad: true, theme: 'dark', securityLevel: 'loose' });
+    </script>
+  </body>
+</html>

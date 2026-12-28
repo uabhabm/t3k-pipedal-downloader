@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>T3K × PiPedal — systembeskrivning</title>
+    <link rel="stylesheet" href="system.css" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="app" href="/">← T3K-appen</a>
+      <nav class="pages" aria-label="Systemdokumentation">
+        <a href="index.html" aria-current="page">Översikt</a>
+        <a href="arkitektur.html">Arkitektur</a>
+        <a href="ljudvagar.html">Ljudvägar</a>
+        <a href="play.html">Play-kedjan</a>
+        <a href="library.html">Library</a>
+        <a href="tone3000.html">TONE3000</a>
+        <a href="backing.html">Backing tracks</a>
+        <a href="record.html">Record</a>
+        <a href="plugins.html">LV2-plugins</a>
+        <a href="manual.sv.html">Bruksanvisning</a>
+        <a href="manual.en.html">Manual (EN)</a>
+        <a href="systembeskrivning.pdf">System PDF</a>
+      </nav>
+    </header>
+    <main class="wrap">
+      <h1>Systembeskrivning — TONE3000 × PiPedal</h1>
+      <p class="lead">
+        Den här manualsuiten beskriver hur t3k-downloader (webbappen på port 8095), PiPedal (<code>pipedald</code>) och Ubuntu
+        samarbetar: ljudvägar i studion, Play-kedjan med NAM och LV2, Library från ToneGrid, TONE3000, inspelning, backing
+        tracks från YouTube och var pluginen kommer ifrån.
+      </p>
+
+      <h2>Snabblänkar</h2>
+      <table>
+        <thead>
+          <tr><th>Sida</th><th>Innehåll</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><a href="arkitektur.html">Arkitektur</a></td><td>Ubuntu, PiPedal, Node-server, websocket, filsystem</td></tr>
+          <tr><td><a href="ljudvagar.html">Ljudvägar</a></td><td>Rör-förstärkare + gitarrhögtalare kontra FRFR + cab-sim</td></tr>
+          <tr><td><a href="play.html">Play-kedjan</a></td><td>Dist, kompressor, EQ, NAM, reverb, cab IR, förinspelat ljud</td></tr>
+          <tr><td><a href="library.html">Library</a></td><td>ToneBank / Classic Tones, artistljud, TONE3000-länkar</td></tr>
+          <tr><td><a href="tone3000.html">TONE3000</a></td><td>Nedladdning, ▶ Rig, install i PiPedals mappar</td></tr>
+          <tr><td><a href="backing.html">Backing tracks</a></td><td>yt-dlp, ffmpeg, YouTube, File Player i preset</td></tr>
+          <tr><td><a href="record.html">Record</a></td><td>Torr inspelning, dubbla gitarrer, NAM per spår</td></tr>
+          <tr><td><a href="plugins.html">LV2-plugins</a></td><td>PiPedal, ToneGrid, Calf, egna bilder</td></tr>
+          <tr><td><a href="manual.sv.html">Bruksanvisning</a></td><td>Användarmanual på svenska</td></tr>
+          <tr><td><a href="manual.en.html">Manual (EN)</a></td><td>User manual in English</td></tr>
+        </tbody>
+      </table>
+
+      <p>
+        Hela dokumentet finns som <a href="systembeskrivning.md">Markdown</a> och
+        <a href="systembeskrivning.pdf">PDF</a> (genereras vid install om <code>pandoc</code> finns).
+        Filer som körs i produktion ligger under <code>/etc/t3k-downloader/docs/</code> på PiPedal-datorn.
+      </p>
+
+      <div class="footer">T3K-pipedal-downloader — systemdokumentation</div>
+    </main>
+  </body>
+</html>

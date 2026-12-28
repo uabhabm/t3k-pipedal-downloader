@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LV2-plugins — källor</title>
+    <link rel="stylesheet" href="system.css" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="app" href="/">← T3K-appen</a>
+      <nav class="pages" aria-label="Systemdokumentation">
+        <a href="index.html">Översikt</a>
+        <a href="arkitektur.html">Arkitektur</a>
+        <a href="ljudvagar.html">Ljudvägar</a>
+        <a href="play.html">Play-kedjan</a>
+        <a href="library.html">Library</a>
+        <a href="tone3000.html">TONE3000</a>
+        <a href="backing.html">Backing tracks</a>
+        <a href="record.html">Record</a>
+        <a href="plugins.html" aria-current="page">LV2-plugins</a>
+        <a href="manual.sv.html">Bruksanvisning</a>
+        <a href="manual.en.html">Manual (EN)</a>
+        <a href="systembeskrivning.pdf">System PDF</a>
+      </nav>
+    </header>
+    <main class="wrap">
+      <h1>LV2-plugins — PiPedal, ToneGrid, fria</h1>
+
+      <pre class="mermaid">
+flowchart TB
+  subgraph pipedal_plugins [PiPedal / TooB]
+    NAM[Neural Amp Modeler]
+    CAB[Cab IR]
+    FP[File Player]
+    TB[TooB Delay Reverb EQ Chorus]
+  end
+  subgraph system_lv2 [Ubuntu paket]
+    CALF[calf-plugins LV2]
+    OTHER[Övriga apt LV2]
+  end
+  subgraph tonegrid [ToneGrid NAM captures]
+    PED[PLAY/Pedals NAM]
+    AMP[PLAY/Amps NAM]
+    IR[PLAY/Cabinets IR]
+  end
+  subgraph free [Fritt nedladdade]
+    MOD[MOD bilder / URI]
+    IMG[plugin-images.json]
+  end
+  PLAY[Play-fliken] --> pipedal_plugins
+  PLAY --> system_lv2
+  PLAY --> tonegrid
+  IMG --> PLAY
+      </pre>
+
+      <h2>PiPedal medföljande</h2>
+      <p>TooB Neural Amp Modeler, Cab IR, File Player, Record Input, Split, standard TooB-effekter. Alla är LV2 hostade av <code>pipedald</code>.</p>
+
+      <h2>ToneGrid (läs på plats)</h2>
+      <p><code>server/tonegridGear.ts</code> indexera NAM-pedaler och cabinet-IR från ToneGrid-resurser; kopieras till <code>.t3k-play/</code> vid load.</p>
+
+      <h2>Fritt laddade / system</h2>
+      <ul>
+        <li><strong>Calf:</strong> kategorikoner från manual (<code>/usr/share/doc/calf/</code>), <code>server/calfIcons.ts</code></li>
+        <li><strong>Egna bilder:</strong> <code>/var/lib/t3k-downloader/plugin-images/</code> + JSON per URI</li>
+        <li><strong>MOD GUI:</strong> thumbnail från PiPedal <code>/resources/_/thumbnail</code></li>
+      </ul>
+
+      <p>Nya LV2 installeras som vanligt i Ubuntu/PiPedal; de dyker upp i Play-väljaren när PiPedal laddat om plugin-listan.</p>
+
+      <div class="footer"><a href="play.html">Play-kedjan →</a></div>
+    </main>
+    <script src="mermaid.min.js"></script>
+    <script>
+      mermaid.initialize({ startOnLoad: true, theme: 'dark', securityLevel: 'loose' });
+    </script>
+  </body>
+</html>

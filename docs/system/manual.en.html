@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>User manual — TONE3000 × PiPedal</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <link rel="stylesheet" href="system.css" />
+</head>
+<body>
+<header class="top">
+  <a class="app" href="/">← T3K-appen</a>
+  <nav class="pages" aria-label="Dokumentation">
+    <a href="index.html">System</a>
+    <a href="manual.sv.html">Bruksanvisning</a>
+    <a href="manual.en.html">Manual (EN)</a>
+    <a href="systembeskrivning.pdf">System PDF</a>
+  </nav>
+</header>
+<main class="wrap prose">
+<header id="title-block-header">
+<h1 class="title">User manual — TONE3000 × PiPedal</h1>
+</header>
+<h1 id="user-manual">User manual</h1>
+<p><em><a href="manual.sv.md">Svensk version</a></em></p>
+<p>The TONE3000 downloader is a companion app for <a
+href="https://github.com/rerdavies/pipedal">PiPedal</a>. From your phone
+or PC you find NAM captures on <a
+href="https://www.tone3000.com">TONE3000</a>, hear them through your own
+PiPedal rig, and install the ones you like.</p>
+<p>The app works with any PiPedal rig: any audio interface PiPedal
+supports, into a guitar amp, a power amp, a full-range speaker or
+headphones. This manual uses one rig as a running example, PiPedal on an
+HP EliteDesk mini PC with a <strong>Laney IRT-Studio</strong> (Ironheart
+Studio) as both audio interface and amp. Where the example’s settings
+appear, adapt them to your own interface and amplification.</p>
+<p>For installation, see <a href="install-on-pipedal.md">Install on
+PiPedal</a>. For the technical background, see <a
+href="how-it-works.md">How it works</a>.</p>
+<ul>
+<li><a href="#1-why-use-this-app">1. Why use this app</a></li>
+<li><a href="#2-your-rig-and-the-audio-path">2. Your rig and the audio
+path</a></li>
+<li><a href="#3-opening-the-app">3. Opening the app</a></li>
+<li><a href="#4-the-app-at-a-glance">4. The app at a glance</a></li>
+<li><a href="#5-trying-a-capture-on-your-rig">5. Trying a capture on
+your rig</a></li>
+<li><a href="#6-cab-or-no-cab">6. Cab or no cab</a></li>
+<li><a href="#7-finding-tones">7. Finding tones</a></li>
+<li><a href="#8-installing-captures">8. Installing captures</a></li>
+<li><a href="#9-tips-and-troubleshooting">9. Tips and
+troubleshooting</a></li>
+</ul>
+<h2 id="why-use-this-app">1. Why use this app</h2>
+<p>TONE3000 has a huge library of NAM captures, and they sound very
+different depending on the amp, the gain, the cabinet and the rig they
+are played through. The only reliable way to choose is to listen through
+your own rig. Doing that by hand means downloading a capture, getting it
+onto PiPedal, loading it into a preset, playing, and starting over for
+the next one.</p>
+<p>PiPedal can download TONE3000 tones itself. This app adds the part
+before that: finding and auditioning captures. Your phone becomes the
+remote control, and a capture plays through your amp a few seconds after
+you tap it, without touching your own presets.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>I want to…</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hear a capture through my own amp and speaker before I install
+it</td>
+<td><strong>▶ Rig</strong> (<a
+href="#5-trying-a-capture-on-your-rig">5</a>)</td>
+</tr>
+<tr>
+<td>Play a song’s whole rig, with pedals, amp, effects and cabinet, and
+adjust every knob</td>
+<td><strong>Play</strong> and ▶ Rig in the <strong>Library</strong> (<a
+href="#the-play-tab">5</a>)</td>
+</tr>
+<tr>
+<td>Compare captures without picking up the guitar</td>
+<td><strong>▶ Rig</strong> with a <strong>Sample</strong>: 34 DI
+recordings of guitar and bass (<a
+href="#guitar-or-a-test-guitar">5</a>)</td>
+</tr>
+<tr>
+<td>Go through a large pack quickly</td>
+<td><strong>▶ Rig</strong> on every model of a tone, one after the other
+(<a href="#step-by-step">5</a>)</td>
+</tr>
+<tr>
+<td>Find the tone of a song or of my own recording</td>
+<td><strong>Search by sound</strong> (<a
+href="#73-search-by-sound">7.3</a>)</td>
+</tr>
+<tr>
+<td>Find captures from creators I trust, or see who is popular</td>
+<td><strong>Creators</strong> (<a href="#74-creators">7.4</a>)</td>
+</tr>
+<tr>
+<td>Find captures that suit my rig, with or without a cabinet</td>
+<td>The <strong>Amp only</strong> filter and the cab advice (<a
+href="#6-cab-or-no-cab">6</a>)</td>
+</tr>
+<tr>
+<td>Browse the whole TONE3000 catalog and pick from there</td>
+<td><strong>Browse TONE3000</strong> (<a
+href="#75-browse-tone3000">7.5</a>)</td>
+</tr>
+<tr>
+<td>Install with one tap into PiPedal, and see what is installed</td>
+<td><strong>Install</strong> and <strong>On PiPedal</strong> (<a
+href="#8-installing-captures">8</a>)</td>
+</tr>
+<tr>
+<td>Try a capture away from the rig</td>
+<td><strong>Test play</strong> in the browser (<a
+href="#test-play-in-the-browser">5</a>)</td>
+</tr>
+<tr>
+<td>Jam along with a backing track from YouTube, with footswitch
+control</td>
+<td><strong>Backing tracks</strong> (<a
+href="#77-backing-tracks">7.7</a>)</td>
+</tr>
+<tr>
+<td>Use it from the sofa or away from home</td>
+<td>The installable app and remote access (<a
+href="#3-opening-the-app">3</a>)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="your-rig-and-the-audio-path">2. Your rig and the audio path</h2>
+<h3 id="how-audio-flows">2.1 How audio flows</h3>
+<p>Whatever the rig, ▶ Rig uses PiPedal the way you already play through
+it: the guitar goes into your audio interface, through PiPedal, and out
+to your amplification. The app only adds a preset with a capture in it.
+No audio goes to the phone or to TONE3000.</p>
+<pre class="mermaid">
+flowchart LR
+  G["Guitar"] ==> IN["Audio interface<br/>input"]
+  subgraph BOX["PiPedal machine"]
+    PP["PiPedal preset: TONE3000 Play<br/>TooB File Player → pedals → TooB Neural Amp Modeler → effects → TooB Cab IR → TooB File Player (backing track)"]
+    DL["t3k-downloader"]
+  end
+  IN ==> PP ==> OUT["Audio interface<br/>output"] ==> AMP["Your amplification<br/>guitar amp, power amp, FRFR or headphones"]
+  PH["Phone or PC<br/>the app"] -.->|"▶ Rig"| DL
+  DL -.->|"download the capture"| T3K["TONE3000"]
+  DL -.->|"switch preset, load the capture"| PP
+</pre>
+<p>Thick arrows are audio; dashed arrows are commands and downloads.</p>
+<p>In PiPedal’s audio settings, choose your audio interface, the input
+channel your guitar is on, and the output channels that feed your
+amplification. Never route PiPedal’s output back into an input PiPedal
+listens to, or you get feedback.</p>
+<h3 id="common-setups">2.2 Common setups</h3>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Your amplification</th>
+<th>Connect the interface output to</th>
+<th>Captures that fit</th>
+<th>Cab IR in PiPedal</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Guitar amp with an FX loop or power amp input</td>
+<td>The <strong>FX Return</strong> or power amp input, which skips the
+amp’s own preamp</td>
+<td><strong>Amp only</strong></td>
+<td>None</td>
+</tr>
+<tr>
+<td>Guitar amp without an FX loop</td>
+<td>The front input, on a clean setting with the output level turned
+down. The amp’s preamp and tone controls still color the sound</td>
+<td><strong>Amp only</strong>, or <strong>Pedal</strong> captures in
+front of your amp</td>
+<td>None</td>
+</tr>
+<tr>
+<td>An amp that is also a USB audio interface</td>
+<td>Its re-amp or USB return, as in the example below</td>
+<td><strong>Amp only</strong></td>
+<td>None</td>
+</tr>
+<tr>
+<td>Full-range speaker (FRFR), PA, studio monitors or headphones</td>
+<td>The speaker or headphones</td>
+<td><strong>Amp + Cab</strong></td>
+<td>None, or one after an amp-only capture</td>
+</tr>
+</tbody>
+</table>
+<p>Why the captures differ is explained in <a
+href="#6-cab-or-no-cab">Cab or no cab</a>.</p>
+<h3 id="example-laney-irt-studio">2.3 Example: Laney IRT-Studio</h3>
+<p>In the example rig, a Laney IRT-Studio (Ironheart Studio) head is two
+things at once: a USB audio interface for PiPedal, and the tube amp that
+drives a Laney 1×12 cabinet. PiPedal runs on the HP EliteDesk mini PC on
+top of the amp, connected over Wi-Fi, so the phone app reaches it from
+anywhere in the house. A USB MIDI footswitch on the floor, plugged into
+the PC, controls PiPedal through its MIDI bindings.</p>
+<figure>
+<img src="images/rig-front.jpg"
+alt="The example rig: PiPedal’s mini PC on a Laney IRT-Studio head and 1×12 cabinet, with the guitar in the front input and a USB MIDI footswitch on the floor" />
+<figcaption aria-hidden="true">The example rig: PiPedal’s mini PC on a
+Laney IRT-Studio head and 1×12 cabinet, with the guitar in the front
+input and a USB MIDI footswitch on the floor</figcaption>
+</figure>
+<p>PiPedal gets the raw guitar over USB, runs it through the capture,
+and sends the result back over USB. The amp’s <strong>Re-Amp
+Send</strong> outputs that playback, and a short patch cable takes it
+into the <strong>FX Return</strong>, straight into the power amp. On the
+back panel:</p>
+<figure>
+<img src="images/rig-back.jpg"
+alt="The IRT-Studio’s back panel: the USB cable in USB I/O, and the red and white patch cable from Re-Amp Send in the USB section to Return in the FX loop section" />
+<figcaption aria-hidden="true">The IRT-Studio’s back panel: the USB
+cable in USB I/O, and the red and white patch cable from Re-Amp Send in
+the USB section to Return in the FX loop section</figcaption>
+</figure>
+<ul>
+<li><strong>USB I/O</strong> (the black USB cable) connects the amp to
+the PiPedal PC. The amp shows up in Linux as a standard USB audio device
+(a Texas Instruments PCM2900C codec), so it needs no driver.</li>
+<li><strong>Re-Amp Send</strong> in the USB section is the start of the
+red and white patch cable. It carries what PiPedal plays back over
+USB.</li>
+<li><strong>Return</strong> in the FX loop section is the other end of
+the patch cable. A plug here cuts the amp’s own preamp, so the speaker
+plays only PiPedal’s output.</li>
+<li><strong>Phones</strong> has a <strong>USB / Amp</strong> source
+switch for quiet practice through headphones.</li>
+<li><strong>Loudspeaker</strong> goes to the cabinet. The
+<strong>D.I.</strong> XLR output is not used in this rig.</li>
+</ul>
+<pre class="mermaid">
+flowchart LR
+  G["Guitar"] ==> IN
+  subgraph IRT["Laney IRT-Studio"]
+    IN["Front input"] ==> RAW["USB channel 1<br/>raw DI"]
+    IN -.-> PRE["Preamp<br/>muted by the FX Return plug"]
+    RS["Re-Amp Send"] ==>|"patch cable"| FXR["FX Return<br/>FX loop switch at −10 dBu"]
+    FXR ==> PA["Power amp"]
+  end
+  subgraph BOX["PiPedal machine (HP EliteDesk mini PC)"]
+    PP["PiPedal preset<br/>TooB File Player → pedals → TooB Neural Amp Modeler → effects → TooB Cab IR (off) → TooB File Player (backing track)"]
+    DL["t3k-downloader"]
+  end
+  RAW ==>|"USB"| PP
+  PP ==>|"USB playback"| RS
+  PA ==> CAB["Laney 1×12 cabinet"]
+  PH["Phone or PC<br/>the app"] -.->|"▶ Rig"| DL
+  DL -.->|"download the capture"| T3K["TONE3000"]
+  DL -.->|"load the capture"| PP
+</pre>
+<p><strong>Settings for the example rig:</strong></p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Where</th>
+<th>Setting</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PiPedal audio settings</td>
+<td>Audio device: the Laney’s USB codec (Burr-Brown,
+<code>hw:CODEC</code>)</td>
+<td>It is the interface.</td>
+</tr>
+<tr>
+<td>PiPedal audio settings</td>
+<td>Input: <strong>channel 1 only</strong> (Left)</td>
+<td>USB channel 1 is the raw, untouched guitar. Channel 2 (Right)
+carries the amp’s own processed sound, including what comes into FX
+Return, so listening to it makes the rig howl.</td>
+</tr>
+<tr>
+<td>PiPedal audio settings</td>
+<td>Output: <strong>both channels</strong> (Left and Right)</td>
+<td>Re-Amp Send carries the USB playback; sending to both channels
+covers whichever side it uses.</td>
+</tr>
+<tr>
+<td>PiPedal audio settings</td>
+<td>Buffer: <strong>128 × 3</strong></td>
+<td>Smaller buffers crackled on this PC.</td>
+</tr>
+<tr>
+<td>IRT-Studio</td>
+<td>Re-Amp Send → <strong>FX Return</strong> with a patch cable</td>
+<td>A plug in FX Return mutes the Laney’s preamp, so you hear the
+capture through the power amp only.</td>
+</tr>
+<tr>
+<td>IRT-Studio</td>
+<td>FX loop switch at <strong>−10 dBu</strong>, not Bypass</td>
+<td>Bypass takes the FX loop out of the path. −10 dBu adds the gain the
+instrument-level Re-Amp Send needs. Start with the volume low.</td>
+</tr>
+<tr>
+<td>IRT-Studio</td>
+<td>Never patch Re-Amp Send into the <strong>front input</strong></td>
+<td>The front input feeds USB channel 1, so PiPedal’s output would come
+straight back in: feedback.</td>
+</tr>
+<tr>
+<td>IRT-Studio (optional)</td>
+<td>Phones source: <strong>USB</strong></td>
+<td>Hear PiPedal’s output in headphones for quiet practice.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>What this means for captures in the example rig:</strong></p>
+<ul>
+<li>The speaker cabinet is real, so <strong>amp-only captures</strong>
+are the natural choice, and PiPedal needs no cab IR.</li>
+<li>Captures of a full amp already include a power amp, and through FX
+Return they also go through the Laney’s power amp. That adds a little
+color, which is usually fine.</li>
+<li>With the guitar in the front input, a pedal capture can’t go in
+front of the Laney’s own preamp without looping. Chain it in PiPedal
+instead: a pedal capture first, then an amp capture (two Neural Amp
+Modeler blocks).</li>
+</ul>
+<h2 id="opening-the-app">3. Opening the app</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>From</th>
+<th>Address</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Home network</td>
+<td><code>https://&lt;PiPedal host name&gt;.local:8095</code>, or the
+PiPedal machine’s IP address with <code>:8095</code>. In the example:
+<code>https://pipedal.local:8095</code></td>
+</tr>
+<tr>
+<td>Anywhere</td>
+<td>Your Cloudflare Tunnel hostname, if you set one up (<a
+href="install-on-pipedal.md#6-optional-remote-access-with-cloudflare-tunnel">install
+guide</a>)</td>
+</tr>
+<tr>
+<td>Phone</td>
+<td>The installed app (<strong>T3K PiPedal</strong> on the home
+screen)</td>
+</tr>
+</tbody>
+</table>
+<p>On the home network the browser warns about the self-signed
+certificate the first time; accept it once. Through the tunnel there is
+no warning, and that is also where the app can be installed on a phone:
+the browser menu’s <strong>Install app</strong> or <strong>Add to home
+screen</strong>.</p>
+<p>The first time, sign in to TONE3000: the app shows a code that you
+enter on tone3000.com from any phone or PC. The sign-in is stored on the
+PiPedal machine, so every phone and PC that opens the app is signed in
+as you.</p>
+<p>To get a new version of the app on a phone, close the app fully
+(swipe it away in the app switcher) and open it again.</p>
+<h2 id="the-app-at-a-glance">4. The app at a glance</h2>
+<figure>
+<img src="images/overview.png"
+alt="The app showing Trending NAM A2 tones" />
+<figcaption aria-hidden="true">The app showing Trending NAM A2
+tones</figcaption>
+</figure>
+<p>The top bar has <strong>Browse TONE3000</strong> (TONE3000’s own
+catalog, see <a href="#75-browse-tone3000">7.5</a>), <strong>Live
+rig</strong> (the browser player’s input settings) and your TONE3000
+account. Below it, the tabs:</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Tab</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Play</td>
+<td>PiPedal’s TONE3000 Play preset as a pedal board: pedals, amp,
+effects and cabinet, with their knobs</td>
+</tr>
+<tr>
+<td>Trending, Latest</td>
+<td>What is popular or new on TONE3000</td>
+</tr>
+<tr>
+<td>Favorites, Downloaded, Created</td>
+<td>Your own lists on TONE3000</td>
+</tr>
+<tr>
+<td>Search</td>
+<td>Text search with filters, optionally limited to one creator</td>
+</tr>
+<tr>
+<td>Curated amps</td>
+<td>ToneGrid’s hand-picked amp captures, as a list or a wheel of amp
+pictures (when ToneGrid is installed)</td>
+</tr>
+<tr>
+<td>Library</td>
+<td>ToneGrid’s song presets (when ToneGrid is installed); ▶ Rig loads a
+song’s rig into Play</td>
+</tr>
+<tr>
+<td>Backing tracks</td>
+<td>Your collection of YouTube backing tracks, played through PiPedal
+with your guitar</td>
+</tr>
+<tr>
+<td>Record</td>
+<td>Two guitar tracks recorded over a backing track, each through its
+own amp, with MIDI footswitches</td>
+</tr>
+<tr>
+<td>Search by sound</td>
+<td>Captures that sound like a riff or your own recording</td>
+</tr>
+<tr>
+<td>Creators</td>
+<td>TONE3000 creators, with shortcuts to their tones</td>
+</tr>
+<tr>
+<td>On PiPedal</td>
+<td>Tones installed on PiPedal with this app</td>
+</tr>
+</tbody>
+</table>
+<p>The filters under the tabs choose <strong>NAM</strong> or
+<strong>IR</strong>, the NAM architecture (<strong>A2</strong> for
+PiPedal 2.0 and newer, which sounds better and uses less CPU, or the
+older <strong>A1</strong>), and the gear type, such as <strong>Amp
+only</strong>. Tap a tone to open its details.</p>
+<h2 id="trying-a-capture-on-your-rig">5. Trying a capture on your
+rig</h2>
+<p><strong>▶ Rig</strong> plays a capture through PiPedal and your rig
+before you install anything. No audio is sent anywhere: the capture is
+downloaded to PiPedal, and your guitar stays in the rig.</p>
+<h3 id="the-preview-preset">The preview preset</h3>
+<p>PiPedal gets a preset of its own for this, <strong>TONE3000
+Play</strong>: a TooB File Player for the sample tracks, any pedals, the
+amp (a TooB Neural Amp Modeler), any effects, a TooB Cab IR, and a
+second TooB File Player for <a href="#77-backing-tracks">backing
+tracks</a>. ▶ Rig loads the capture into the amp, and the <a
+href="#the-play-tab">Play tab</a> shows and adjusts the whole rig.
+Earlier versions of the app called the preset <strong>TONE3000
+Preview</strong>; it is renamed the first time.</p>
+<ol type="1">
+<li>When you press ▶ Rig, PiPedal switches from your current preset (in
+the screenshots, <strong>Fender Clean</strong>) to TONE3000 Play. The
+app creates the preset in the current bank the first time, and repairs
+it if a block is missing or in the wrong order.</li>
+<li>The capture is downloaded into a hidden preview folder and loaded
+into the Neural Amp Modeler.</li>
+<li><strong>Stop and return to …</strong> switches PiPedal back to your
+preset.</li>
+</ol>
+<p>Your own presets are never changed. If the current preset has unsaved
+changes, the app asks you to save them in PiPedal first, because
+switching presets would lose them. Preview captures aren’t installed;
+the 20 most recent are kept, and <strong>Install</strong> keeps one for
+good.</p>
+<h3 id="guitar-or-a-test-guitar">Guitar or a test guitar</h3>
+<p><strong>Rig input</strong> chooses what plays through the
+capture:</p>
+<ul>
+<li><strong>Guitar:</strong> you play live. The File Player passes your
+guitar straight through to the capture.</li>
+<li><strong>Sample:</strong> the File Player plays one of TONE3000’s DI
+recordings through the capture, so you can compare captures without
+picking up the guitar. Your guitar is still mixed in. There are 34
+clips: 28 guitar (Brit, Celestial, Cream, Decapitated, Fast Thrash,
+Fear, Groove Thrash, Hammer Lead, Harmonics, Honky, Hotrod, Jazz Hop,
+Jazz Trot, John, Lunar, Mayer, Metalcore, Pluck, Pop Punk, Power, Power
+Thrash, Progression, Raid, Rotary, Slide Lead, Smooth, Stroke and Tomb)
+and 6 bass (Downtown, Drivin’, Frogger, Garden, Rollin’ and Smokin’).
+<strong>Brit - Guitar</strong> is the default.</li>
+</ul>
+<p>The choice is remembered on each phone or PC. Sample mode needs
+ffmpeg and a PiPedal setting on the PiPedal machine; see the <a
+href="install-on-pipedal.md#5-pipedal-settings-for--rig-sample-tracks">install
+guide</a>.</p>
+<h3 id="step-by-step">Step by step</h3>
+<ol type="1">
+<li>Open a tone and choose <strong>Guitar</strong> or
+<strong>Sample</strong> under <strong>Rig input</strong>.</li>
+<li>Press <strong>▶ Rig</strong> next to a model. Tones with many
+models, like this 28-model pack, have a button on every model.</li>
+<li>With Sample, press <strong>▶ Play sample</strong>; change the clip
+at any time.</li>
+<li>Try the next model with its own <strong>▶ Rig</strong>. PiPedal
+stays in the preview preset.</li>
+<li>Press <strong>Stop and return to …</strong> when you are done, then
+<strong>Install</strong> the models you liked.</li>
+</ol>
+<figure>
+<img src="images/tone-detail.png"
+alt="Tone details with the PiPedal bar and ▶ Rig next to each model" />
+<figcaption aria-hidden="true">Tone details with the PiPedal bar and ▶
+Rig next to each model</figcaption>
+</figure>
+<p>While a capture plays, the bar turns green and says what is playing,
+from which tone and in which preset. For amp-only captures it reminds
+you that a guitar speaker is the cabinet:</p>
+<figure>
+<img src="images/rig-playing.png"
+alt="▶ Rig playing the Brit sample through an amp-only capture" />
+<figcaption aria-hidden="true">▶ Rig playing the Brit sample through an
+amp-only capture</figcaption>
+</figure>
+<p>The knobs below are the preview preset’s Neural Amp Modeler, and they
+work like those in PiPedal: drag up or down to turn one (hold Shift for
+finer steps), or tap the value to type one.</p>
+<ul>
+<li><strong>Input Gain</strong> sets how hard your guitar or the sample
+drives the capture. Raise it for more breakup, lower it if a capture
+distorts more than it should.</li>
+<li><strong>Output Gain</strong> matches the level of loud and quiet
+captures, so you compare tones and not volumes.</li>
+<li><strong>Noise Gate</strong> silences hiss between notes, which
+high-gain captures need. <strong>Off</strong> is the minimum.</li>
+</ul>
+<p>PiPedal changes the sound while you drag, and the setting is saved in
+the preview preset when you let go, so it carries over to the next
+capture you try. Your own presets are not affected.</p>
+<h3 id="the-play-tab">The Play tab</h3>
+<p>The <strong>Play</strong> tab, first in the row, shows the TONE3000
+Play preset as a pedal board, from left to right:
+<strong>Guitar</strong>, the pedals, the amp, the effects, the cabinet
+and <strong>Out</strong>. There can be none, one or as many pedals and
+effects as PiPedal’s CPU handles; <strong>+ Pedal</strong> and <strong>+
+Effect</strong> add one. <strong>Open TONE3000 Play</strong> switches
+PiPedal to the preset if it is on another one.</p>
+<ul>
+<li><strong>Your guitar</strong> starts the chain. Tap the picture to
+replace it with one of your own guitar (PNG, JPEG or WebP); it is stored
+on the PiPedal machine, so every phone and PC shows it.</li>
+<li><strong>Tap a block</strong> to open its controls under the board.
+They are the plugin’s own controls, drawn as in PiPedal: drag a dial up
+or down (hold Shift for finer steps), or tap the value to type one.
+PiPedal changes the sound while you drag, and the preset is saved when
+you let go.</li>
+<li><strong>The red LED</strong> on a block, or the switch in its panel,
+turns it on or bypasses it.</li>
+<li><strong>Pedals</strong> are ToneGrid’s NAM pedal captures, such as
+BLUES OD, 808 OD or CLASSIC FUZZ, each in a Neural Amp Modeler block, or
+TooB effects. A ToneGrid pedal has a <strong>Capture</strong> list with
+its recorded settings.</li>
+<li><strong>Effects</strong> after the amp are TooB plugins that come
+with PiPedal: CE-2 Chorus, BF-2 Flanger, Delay, Freeverb, Convolution
+Reverb and Tuner.</li>
+<li><strong>← and →</strong> move a pedal or effect within its group,
+and <strong>Remove</strong> takes it out.</li>
+<li><strong>The amp</strong> shows ToneGrid’s picture of it when it is a
+curated amp. <strong>Change amp</strong> opens Curated amps; ▶ Rig
+there, or on any TONE3000 tone, replaces only the amp and keeps the rest
+of the rig.</li>
+<li><strong>The cabinet</strong> is a TooB Cab IR with its own impulse
+response, chosen from ToneGrid’s cabinet IRs or PiPedal’s CabIR folder.
+It starts switched off, because through a guitar amp’s speaker that
+speaker is the cabinet (<a href="#6-cab-or-no-cab">6</a>). Turn it on
+for headphones or a full-range speaker.</li>
+</ul>
+<p><strong>▶ Rig in the Library</strong> loads a ToneGrid song preset’s
+whole rig into TONE3000 Play and opens the Play tab: its NAM pedals, the
+amp with the preset’s gain and volume, its delay, chorus, flanger and
+reverb as TooB effects, and its cabinet IR. What has no PiPedal
+counterpart (compressors, EQs and ToneGrid’s own algorithmic pedals), is
+listed under the bar as <strong>Not available in PiPedal</strong>. The
+cabinet keeps its on or off setting.</p>
+<p><strong>Save as preset…</strong> saves the rig as a new preset in
+PiPedal’s current bank, after the current preset, with its own copies of
+the captures so it keeps working when old previews are cleaned out. From
+then on it is an ordinary PiPedal preset; TONE3000 Play stays the
+scratch pad that ▶ Rig loads into.</p>
+<h3 id="test-play-in-the-browser">Test play in the browser</h3>
+<p>The tone view also has <strong>Test play</strong> with TONE3000’s NAM
+web player, under the PiPedal bar. It runs the capture inside the phone
+or PC and plays through its speaker or headphones, with a sample clip or
+with your guitar through the phone or PC’s own audio interface
+(<strong>Plug in and play</strong>, set up under <strong>Live
+rig</strong>). It is handy away from the rig, but it has more latency
+than ▶ Rig, and you hear the device rather than your rig. Its
+<strong>Cab IR</strong> choice only affects the browser player; choose
+<strong>None (real cab)</strong> when the browser player feeds a real
+guitar cabinet.</p>
+<h2 id="cab-or-no-cab">6. Cab or no cab</h2>
+<p>A capture is either of the amp alone, or of the amp and a miked
+speaker cabinet. TONE3000 calls these <strong>Amp only</strong> and
+<strong>Amp + Cab</strong> (formerly “full rig”). Which one sounds right
+depends on what PiPedal feeds:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Output</th>
+<th>Best captures</th>
+<th>Cab IR in PiPedal</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Guitar amp and speaker, or a power amp and guitar cabinet</td>
+<td><strong>Amp only</strong></td>
+<td>None</td>
+</tr>
+<tr>
+<td>Full-range speaker (FRFR) such as a Spark 2, PA or studio
+monitors</td>
+<td><strong>Amp + Cab</strong></td>
+<td>None</td>
+</tr>
+<tr>
+<td>Full-range speaker or headphones, with an amp-only capture</td>
+<td>Amp only</td>
+<td>Yes, after the Neural Amp Modeler</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Through a real guitar cabinet, the cabinet should not be part
+of the capture.</strong> The guitar speaker already is the cabinet. An
+Amp + Cab capture contains a cabinet and a microphone too, so you hear
+two cabinets: the sound gets boxy, dark and mid-heavy. For the same
+reason the cabinet in the Play preset starts switched off, and an IR
+block after the Neural Amp Modeler in your own presets should be
+bypassed.</p>
+<p>In the example rig, the Laney’s power amp drives a real cabinet, so
+it uses <strong>Amp only</strong> captures and no cab IR. Through a
+full-range speaker it is the other way round: the capture or an IR has
+to supply the cabinet.</p>
+<p>How the app helps:</p>
+<ul>
+<li><strong>Amp only</strong> in the gear filter limits Trending, Search
+and Search by sound to amp-only captures. Search by sound remembers the
+filter on each device.</li>
+<li>Every result and tone shows its gear type as a chip, <strong>Amp
+only</strong> or <strong>Amp + Cab</strong>.</li>
+<li>While ▶ Rig plays, the bar says whether the capture fits a rig that
+ends in a guitar speaker, and warns if the current preset has a cab IR
+block after the Neural Amp Modeler.</li>
+</ul>
+<h2 id="finding-tones">7. Finding tones</h2>
+<h3 id="trending-latest-and-your-lists">7.1 Trending, Latest and your
+lists</h3>
+<p><strong>Trending</strong> and <strong>Latest</strong> show what is
+popular and new on TONE3000. <strong>Favorites</strong>,
+<strong>Downloaded</strong> and <strong>Created</strong> are your own
+lists; they can be filtered by gear type and title. <strong>☆
+Favorite</strong> in a tone’s details adds it to Favorites, and the list
+is the same as on tone3000.com.</p>
+<h3 id="search">7.2 Search</h3>
+<figure>
+<img src="images/search.png"
+alt="Search for “plexi” among amp-only NAM A2 captures" />
+<figcaption aria-hidden="true">Search for “plexi” among amp-only NAM A2
+captures</figcaption>
+</figure>
+<p>Type a word, such as an amp model, and press <strong>Search</strong>.
+Combine it with the format, architecture and gear filters, and sort by
+best match, newest, most downloaded or trending. TONE3000 limits how
+often the API can search, so for long browsing sessions use <a
+href="#75-browse-tone3000">Browse TONE3000</a> instead.</p>
+<h3 id="search-by-sound">7.3 Search by sound</h3>
+<figure>
+<img src="images/search-by-sound.png"
+alt="Search by sound with TONE3000’s results for the Sweet Child O’ Mine riff" />
+<figcaption aria-hidden="true">Search by sound with TONE3000’s results
+for the Sweet Child O’ Mine riff</figcaption>
+</figure>
+<p>Search by sound finds captures that sound like a recording.
+TONE3000’s Tone2Vec model listens to the tone, not the notes: the amp,
+cab and effects in the recording count as part of the sound.</p>
+<ol type="1">
+<li>Pick one of the six riffs from TONE3000’s blog post (Ain’t Talkin’
+‘bout Love, Sweet Child O’ Mine, Master of Puppets, Walk, Sultans of
+Swing, We Will Rock You), or press <strong>Upload a recording…</strong>
+and choose 2 to 60 seconds of guitar or bass on its own, as WAV or MP3.
+The player under the riffs plays what you searched with.</li>
+<li>TONE3000 returns up to 25 NAM A2 captures, closest first. The number
+is the similarity: 1 is identical. For comparison, TONE3000 says a
+capture’s closest match by another creator typically scores about 0.88,
+and two random captures about 0.1.</li>
+<li>Narrow the results with the gear type (<strong>Amp only</strong> for
+a rig with a guitar speaker) and <strong>Popular tones only</strong>.
+Changing a filter searches again right away, without uploading the
+recording again.</li>
+<li>Every result has <strong>▶ Rig</strong>, <strong>Install</strong>
+(just that capture) and <strong>Details</strong> (the whole tone).</li>
+</ol>
+<p>For a riff, the app also shows which of the test guitars TONE3000’s
+demo plays its results through, with <strong>Use it as the rig
+sample</strong>. Then ▶ Rig plays the results through the same DI clip
+as on TONE3000’s page.</p>
+<p>TONE3000 keeps every recording you upload, so each riff is uploaded
+only once while the app is open.</p>
+<h3 id="creators">7.4 Creators</h3>
+<figure>
+<img src="images/creators.png"
+alt="Creators sorted by most downloads" />
+<figcaption aria-hidden="true">Creators sorted by most
+downloads</figcaption>
+</figure>
+<p>The <strong>Creators</strong> tab lists the people who publish on
+TONE3000. Search by username, or sort by most tones, downloads,
+favorites or models; the number you sort by is highlighted. <strong>Load
+more</strong> fetches ten more.</p>
+<p>Each creator has two buttons:</p>
+<ul>
+<li><strong>Tones</strong> opens Search with only that creator’s tones.
+The format, architecture and gear filters still apply, and you can add a
+search word or change the sort order.</li>
+<li><strong>Search by sound</strong> limits Search by sound to that
+creator’s captures: for example, the capture from a creator you trust
+that sounds closest to a riff.</li>
+</ul>
+<p>The limit shows as an <strong>Only <span class="citation"
+data-cites="username">@username</span></strong> chip, and
+<strong>✕</strong> removes it. <strong>More from this creator</strong>
+in a tone’s details does the same as Tones.</p>
+<figure>
+<img src="images/creator-tones.png"
+alt="Search limited to @amalgamaudio" />
+<figcaption aria-hidden="true">Search limited to <span class="citation"
+data-cites="amalgamaudio">@amalgamaudio</span></figcaption>
+</figure>
+<h3 id="browse-tone3000">7.5 Browse TONE3000</h3>
+<p><strong>Browse TONE3000</strong> opens TONE3000’s own catalog in a
+popup, with its full search, filters, creator pages and demo players.
+The app and TONE3000 work together like this:</p>
+<pre class="mermaid">
+sequenceDiagram
+  participant A as The app
+  participant T as tone3000.com (popup)
+  participant S as t3k-downloader on PiPedal
+  A->>T: Open the catalog, filtered to NAM or IR and A2 or A1
+  Note over T: Sign in if needed, browse, try tones in TONE3000's demo players
+  T->>S: You pick a tone: TONE3000 redirects to the downloader with the tone's id
+  S-->>A: The popup reports the tone and closes
+  A->>A: The tone opens in the app's tone view
+  Note over A: ▶ Rig, Test play and Install work as for any other tone
+</pre>
+<p>The popup has its own back, forward and close buttons. Closing it
+without picking a tone changes nothing. In the installed app on a phone,
+TONE3000 may open in a separate browser tab instead of a popup; the tone
+still opens in the app when you pick it, and if not, switch back to the
+app.</p>
+<h3 id="curated-amps">7.6 Curated amps</h3>
+<p>The <strong>Curated amps</strong> tab picks amps from the 300
+captures that come with <a
+href="https://www.tonegrid.net/">ToneGrid</a>, a free guitar app,
+instead of from TONE3000. It needs no TONE3000 search, so it is quick
+for comparing amps. The tab only appears when ToneGrid is installed on
+the PiPedal machine, and <strong>From ToneGrid</strong> next to
+<strong>List</strong> and <strong>Wheel</strong> shows its version.</p>
+<ol type="1">
+<li>Choose a category at the top: <strong>Clean</strong>,
+<strong>Edge</strong>, <strong>Crunch</strong>, <strong>Lead</strong> or
+<strong>High Gain</strong>.</li>
+<li>The list shows each amp of the category once, with a small picture
+and how many captures it has. Tap an amp to open it.</li>
+<li>An open amp shows its captures, such as <strong>Crunch
+Classic</strong>, <strong>Crunch Light</strong> and <strong>Crunch
+Pushed</strong>. The bars show each capture’s gain setting.</li>
+<li><strong>▶ Rig</strong> plays a capture through PiPedal, with your
+guitar or a sample track, exactly as in <a
+href="#5-trying-a-capture-on-your-rig">5</a>, and the green bar above
+the list has the same Input Gain, Output Gain and Noise Gate knobs.
+While a backing track plays, ▶ Rig changes only the capture: the backing
+track keeps playing and no sample track starts.</li>
+</ol>
+<p><strong>Wheel</strong>, next to <strong>List</strong>, shows the amps
+as a wheel of large pictures instead: swipe it, scroll it with the mouse
+wheel, use <strong>‹</strong> and <strong>›</strong> or the arrow keys,
+or tap an amp. The amp in the middle is the selected one.</p>
+<p>While a curated capture plays on PiPedal, opening another amp (or
+turning the wheel to it) loads the same setting of that amp, and tapping
+another setting loads that one, so you can flip through amps while you
+play. <strong>Install all on PiPedal</strong> copies the amp’s captures
+to <code>NeuralAmpModels/&lt;amp name&gt;</code> for use in your own
+presets.</p>
+<p>The app reads the captures where ToneGrid installed them and doesn’t
+keep its own copy; only the capture you play, and the ones you install,
+are copied into PiPedal’s folders. See <a
+href="install-on-pipedal.md#curated-amp-library">Install on PiPedal</a>
+for installing ToneGrid.</p>
+<h3 id="backing-tracks">7.7 Backing tracks</h3>
+<p>The <strong>Backing tracks</strong> tab plays backing tracks from
+YouTube through PiPedal while you play. Your guitar goes through the
+Neural Amp Modeler, and the backing track is mixed in after it,
+unprocessed, so it reaches the speaker as it was recorded.</p>
+<p><strong>Adding a track</strong></p>
+<ol type="1">
+<li>Paste a YouTube link under <strong>Add a backing
+track</strong>.</li>
+<li>To use only part of the video, set <strong>Start</strong> and
+<strong>End</strong>, for example Start <code>1:35</code> to skip a long
+intro. Write times as <code>95</code>, <code>1:35</code> or
+<code>1m35s</code>. A link with a time in it, such as
+<code>https://youtu.be/…?t=95</code>, fills in Start. An empty End plays
+to the end of the video.</li>
+<li>Press <strong>Add</strong>. The track appears in the collection with
+its YouTube picture while the server downloads the audio
+(<strong>Downloading NN%</strong>) and cuts out your part
+(<strong>Cutting…</strong>).</li>
+</ol>
+<p>The collection is stored on the server, so every phone and PC sees
+the same tracks. The same video can be added more than once with
+different parts, such as the verse and the solo. <strong>Edit</strong>
+changes the title, Start and End (the track is cut again from the saved
+download), <strong>Retry</strong> tries a failed download again, and
+<strong>Remove</strong> deletes the track.</p>
+<p><strong>Playing</strong></p>
+<ul>
+<li>Tap a track’s picture to play it. PiPedal switches to the
+<strong>TONE3000 Play</strong> preset, as with ▶ Rig, and the track
+plays from its Start.</li>
+<li>The capture in the Neural Amp Modeler stays loaded. The
+<strong>Amp</strong> line in the player shows which one your guitar
+plays through, such as <strong>Marshall JCM800</strong> · Crunch Pushed,
+also when it was loaded in PiPedal’s own screens, and
+<strong>bypassed</strong> when the Neural Amp Modeler is switched off.
+<strong>Change amp</strong> opens Curated amps: pick a capture with ▶
+Rig there and the app returns to the backing track with the new amp,
+while the track keeps playing. <strong>← Back to backing track</strong>,
+or <strong>✓ Playing</strong> on the capture already loaded, returns
+without changing it. Until you press ▶ Rig, opening amps doesn’t load
+them. ▶ Rig on any tone also changes the amp.</li>
+<li>The player at the top has a position bar (drag it to jump),
+<strong>Restart</strong>, <strong>Play/Pause</strong> and
+<strong>Stop</strong> (back to the start, paused). On a computer, Space
+plays or pauses, R restarts and S stops.</li>
+<li><strong>Track</strong> and <strong>Guitar</strong> set the levels of
+the backing track and your guitar in the mix; −40 dB is off. Like the
+Neural Amp Modeler’s knobs, they are saved in the preview preset when
+you let go.</li>
+<li><strong>Stop and return to …</strong> in the green bar switches
+PiPedal back to your own preset.</li>
+</ul>
+<p>When PiPedal isn’t reachable, for example when the app runs on
+another machine, tracks play in the browser instead, without your
+guitar.</p>
+<p><strong>Guitar theory</strong></p>
+<p>The <strong>Guitar theory</strong> card above the tracks shows
+scales, chord shapes and triads on a guitar neck in standard tuning, to
+play along with the track. It is closed to start with; tap it to open
+it. The buttons at the top switch between five views, and the card
+remembers where you were on each phone or PC. The views follow <a
+href="https://github.com/radzionc/guitar">radzionc/guitar</a>. Roots are
+blue; the dots carry note names unless the view says otherwise.</p>
+<ul>
+<li><strong>Notes:</strong> every note on the open strings and the first
+15 frets. Sharps are rings, so the natural notes stand out.</li>
+<li><strong>Scales:</strong> pick the <strong>Root note</strong>,
+<strong>Full scale</strong>, <strong>Pentatonic</strong> or
+<strong>Blues</strong>, and <strong>Major</strong> or
+<strong>Minor</strong>.
+<ul>
+<li>The first neck shows the whole scale. Below the title, a link
+switches to the relative scale with the same notes (E minor pentatonic
+and G major pentatonic, for example). The blues scale is the minor
+pentatonic plus the blue note, drawn in purple-blue.</li>
+<li>Under it come the scale’s five patterns, one neck each. For the
+minor pentatonic, pattern 1 starts on the root. The major pentatonic
+uses the relative minor’s patterns, so G major’s pattern 1 is E minor’s
+pattern 1 and starts on E. The full scale and the blues scale have five
+patterns too.</li>
+<li><strong>Long form</strong> (pentatonic only) replaces the patterns
+with five shapes of three notes per string, which start where the
+same-numbered pattern starts and slide up through the next ones.</li>
+<li><strong>Show the full scale</strong> (pentatonic and blues) adds the
+rest of the major or minor scale as rings: 2 and ♭6 in minor, 4 and 7 in
+major.</li>
+<li><strong>Intervals</strong> labels the dots with scale degrees (1,
+♭3, 4, 5, ♭7 and so on) instead of note names.</li>
+<li>When the playing track’s title names a key, such as “Slow Blues in
+A” or “Jam in E minor”, <strong>Use the track’s key</strong> sets it. A
+blues without a major or minor in the title counts as minor.</li>
+</ul></li>
+<li><strong>CAGED:</strong> <strong>Chords</strong> or
+<strong>Arpeggios</strong>, in <strong>Major</strong> or
+<strong>Minor</strong>. <strong>All five forms</strong> shows the open
+C, A, G, E and D shapes that every chord on the neck is built from.
+Picking one of them, such as <strong>C template</strong>, shows that
+chord six times up the neck instead: for C major chords, the open C,
+then C as an “A form”, “G form”, “E form”, “D form” and “C form” barre
+chord. With <strong>Arpeggios</strong>, the same six positions show the
+arpeggio of each form.</li>
+<li><strong>Triads:</strong> pick a major scale and one of its seven
+triads (I, ii, iii, IV, V, vi, vii°). The five patterns of the scale are
+shown with the triad’s notes in blue. The numbers count scale degrees
+from the triad’s root, so the triad is 1, 3 and 5.</li>
+<li><strong>Songs:</strong> songs to learn, grouped by guitar theory
+topic, from the pentatonic in E minor to seventh chords. Tap a topic to
+open it, and tick the songs you can play; the ticks stay on that phone
+or PC. <strong>Show on the fretboard</strong> opens the matching view.
+<ul>
+<li><strong>Find backing track</strong> next to a song searches YouTube
+from the server and lists the first results, with <strong>Watch</strong>
+to check one on YouTube first. You can change the search words.
+<strong>Add and play</strong> adds the video to your backing tracks like
+a pasted link, and plays it through PiPedal, mixed with your guitar, as
+soon as it has downloaded.</li>
+<li>From then on the song shows <strong>▶ Play</strong>, or how far the
+download has come. <strong>Other versions</strong> searches again; the
+one you pick replaces it for that song, and the old one stays in your
+collection until you remove it. The link between song and track is
+stored with the collection, so every phone and PC sees it.</li>
+</ul></li>
+</ul>
+<p>On a phone, swipe a neck sideways to see all of it.</p>
+<p>Each view has its own address, which you can bookmark or send to
+someone. Opening one goes straight to the view on the Backing tracks
+tab:</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Address ending</th>
+<th>Shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>#/notes</code></td>
+<td>Every note</td>
+</tr>
+<tr>
+<td><code>#/scales/pentatonic/e/minor</code></td>
+<td>The E minor pentatonic. The type is <code>full</code>,
+<code>pentatonic</code> or <code>blues</code>; sharps are written
+<code>c-sharp</code></td>
+</tr>
+<tr>
+<td><code>#/caged/chords/major</code></td>
+<td>The five major chord forms; <code>arpeggios</code> and
+<code>minor</code> work the same way</td>
+</tr>
+<tr>
+<td><code>#/caged/chords/major/c</code></td>
+<td>The C major template; the last part is <code>c</code>,
+<code>a</code>, <code>g</code>, <code>e</code> or <code>d</code></td>
+</tr>
+<tr>
+<td><code>#/triads/4/c</code></td>
+<td>The IV triad (F major) in C major; the number is 1 to 7</td>
+</tr>
+<tr>
+<td><code>#/songs</code></td>
+<td>The song list</td>
+</tr>
+</tbody>
+</table>
+<p><strong>MIDI footswitches</strong></p>
+<p>With a MIDI controller connected to PiPedal, you can control the
+track from the floor. Open <strong>MIDI footswitches</strong>, press
+<strong>Learn</strong> next to an action, then press the pedal or button
+within 15 seconds:</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Action</th>
+<th>What the switch does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Play / Pause</td>
+<td>Starts, pauses and resumes the track</td>
+</tr>
+<tr>
+<td>Back to start</td>
+<td>Jumps to the track’s Start and waits there, paused. Press Play /
+Pause to start again</td>
+</tr>
+<tr>
+<td>Pause</td>
+<td>Only pauses, so pressing it twice never starts the track</td>
+</tr>
+</tbody>
+</table>
+<p>Notes and control changes (CC) both work, on any MIDI channel. A
+switch does one action: learning it for another action moves it there,
+and <strong>Clear</strong> removes it. The switches are saved in the
+preview preset as ordinary PiPedal MIDI bindings, so they keep working
+while PiPedal is in that preset, even with the app closed. PiPedal must
+have the controller selected under <strong>Settings → MIDI
+Input</strong>.</p>
+<p>Downloading needs yt-dlp and ffmpeg on the PiPedal machine; the tab
+shows how to install them when they are missing, and the <a
+href="install-on-pipedal.md#backing-tracks">install guide</a> has the
+details. Download only tracks you have the right to use, for your own
+practice.</p>
+<h3 id="record">7.8 Record</h3>
+<p>The <strong>Record</strong> tab records two guitar parts over a
+backing track, like the RECORD page in ToneGrid, but built from
+PiPedal’s own plugins. Each guitar is recorded <strong>dry</strong>,
+straight from the input, and played back through its own Neural Amp
+Modeler. So you can change a guitar’s amp after recording it, and you
+always hear the amp you play through.</p>
+<p>PiPedal gets a preset for this, <strong>TONE3000 Record</strong>,
+which the app creates in the current bank the first time:</p>
+<blockquote>
+<p>TooB Record Input → split (Guitar 1: File Player → Neural Amp Modeler
+| Guitar 2: File Player → Neural Amp Modeler) → File Player for the
+backing track</p>
+</blockquote>
+<p>Your guitar goes into the armed guitar’s lane, so you hear it through
+that guitar’s amp, mixed with what is already recorded on both guitars
+and the backing track. TooB Record Input records the dry input during
+each pass. Your own presets are not changed, and you can add blocks to
+the record preset, such as a cab IR after an amp, which the app
+keeps.</p>
+<p><strong>Starting</strong></p>
+<ol type="1">
+<li>Choose a backing track from your <a
+href="#77-backing-tracks">collection</a> and press <strong>Start
+recording</strong>. Both guitars start empty, with the amps of your
+previous recording, or the capture you last played with ▶ Rig.</li>
+<li>Press <strong>Open in PiPedal</strong>. PiPedal switches to TONE3000
+Record. If the current preset has unsaved changes, save or reload it in
+PiPedal first.</li>
+<li><strong>Done: back to …</strong> returns PiPedal to the preset you
+had. The recording is kept; <strong>Open in PiPedal</strong> continues
+it later, also from another phone or PC. <strong>New recording…</strong>
+starts over with another backing track; when there are takes, it says
+that they will be deleted, and <strong>Cancel</strong> keeps the
+recording.</li>
+</ol>
+<p><strong>The three buttons</strong></p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Button</th>
+<th>Key</th>
+<th>Footswitch</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>▶ Play</strong> / <strong>■ Stop</strong></td>
+<td>Space</td>
+<td>Play / Stop</td>
+<td>Plays the backing track and both guitars from the cursor. Stop ends
+a take being recorded and saves it</td>
+</tr>
+<tr>
+<td><strong>⏺ Record</strong> / <strong>⏹ End take</strong></td>
+<td>R</td>
+<td>Record</td>
+<td>Stopped: plays from the cursor and records the armed guitar at once.
+Playing: punches in from here. Recording: ends the take and keeps
+playing</td>
+</tr>
+<tr>
+<td><strong>Guitar 1 / Guitar 2</strong></td>
+<td>G</td>
+<td>Guitar 1 / 2</td>
+<td>Arms the other guitar: you play through its amp and Record records
+it. During a take, the take ends first</td>
+</tr>
+</tbody>
+</table>
+<p>The timeline shows the backing track and the takes of both guitars.
+Click or drag in it to place the cursor (orange) while stopped;
+<strong>⏮</strong> or the Home key moves it to the start. While playing,
+the white line is the playhead and a red block grows under the take
+being recorded. A take replaces what the guitar had in that part of the
+song; the rest of its track stays as it was.</p>
+<p>By default, Stop returns to the cursor, so Play repeats the part you
+just recorded. Untick this under <strong>Recording settings</strong> to
+have Stop leave the cursor where you stopped, so Play continues from
+there, like pause.</p>
+<p><strong>Guitars and mix</strong></p>
+<ul>
+<li>Each guitar row shows its amp. <strong>Change amp</strong> opens
+Curated amps for that guitar: ▶ Rig on a capture loads it into the
+guitar’s amp and returns to the Record tab. The guitar’s dry track stays
+the same, so the new amp plays everything already recorded.</li>
+<li>The sliders set each guitar’s level and the backing track’s level;
+<strong>M</strong> mutes a guitar.</li>
+<li><strong>🗑</strong> at the right end of a guitar’s lane in the
+timeline deletes everything recorded on that guitar, after asking.
+<strong>Undo</strong> takes back the guitar’s last take or delete;
+pressed again, it redoes it.</li>
+<li>A new take replaces only the part you recorded over; the rest of the
+guitar’s track stays.</li>
+<li><strong>Dry track</strong> downloads the guitar’s dry track as a
+FLAC file, as long as the backing track, to re-amp it or mix it
+elsewhere.</li>
+<li>The knobs below are the armed guitar’s Neural Amp Modeler, like
+those in <a href="#5-trying-a-capture-on-your-rig">5</a>.</li>
+</ul>
+<p><strong>Footswitches</strong></p>
+<p>To record hands-free, connect a MIDI controller such as an M-VAVE
+Chocolate to PiPedal and select it under <strong>Settings → MIDI
+Input</strong> in PiPedal. Then open <strong>MIDI footswitches</strong>
+on the Record tab, press <strong>Learn</strong> next to Play / Stop,
+Record or Guitar 1 / 2, and press the footswitch within 15 seconds. The
+app tells a momentary switch, which sends a value when pressed and 0
+when released, from a latching one, and reacts to each press once. Notes
+and control changes (CC) work, on any channel; Program Change
+doesn’t.</p>
+<p>The app listens to PiPedal’s MIDI input itself, so the footswitches
+work while PiPedal is on TONE3000 Record, also with the app closed. In
+other presets they do nothing here.</p>
+<p><strong>Timing</strong></p>
+<p>Audio takes a few milliseconds through the interface and PiPedal’s
+buffers, so a take is shifted by the round-trip latency to line up with
+what you heard. The app works it out from PiPedal’s audio settings (12
+ms at 48 kHz with 3 buffers of 128 samples). If your takes play back
+slightly late or early compared with the backing track, set
+<strong>Latency compensation</strong> under <strong>Recording
+settings</strong>: raise it if they are late, lower it if they are
+early.</p>
+<h2 id="installing-captures">8. Installing captures</h2>
+<p>In a tone’s details, tick the models you want (all are ticked to
+start with; <strong>Select none</strong> clears them, and
+<strong>A2</strong> and <strong>A1</strong> switch architecture) and
+press <strong>Install N models to PiPedal</strong>. Single results from
+Search by sound have their own <strong>Install</strong>.</p>
+<ul>
+<li>Downloads run in the background; the panel in the bottom right
+corner shows progress.</li>
+<li>NAM captures are installed into PiPedal’s
+<code>NeuralAmpModels/&lt;tone name&gt;/</code> folder and IRs into
+<code>CabIR/&lt;tone name&gt;/</code>, with the same folder names, info
+card and image as PiPedal’s built-in TONE3000 downloader.</li>
+<li>In PiPedal, load the capture in TooB Neural Amp Modeler’s file
+browser, in any of your presets, and save the preset.</li>
+</ul>
+<figure>
+<img src="images/installed.png"
+alt="On PiPedal: tones installed with this app" />
+<figcaption aria-hidden="true">On PiPedal: tones installed with this
+app</figcaption>
+</figure>
+<p>The <strong>On PiPedal</strong> tab lists the tones installed with
+this app, for the chosen format, with the number of files. Open a tone
+from here to try other models with ▶ Rig or install more of them. Tones
+you delete in PiPedal’s file browser disappear from the list.</p>
+<h2 id="tips-and-troubleshooting">9. Tips and troubleshooting</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Problem</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>▶ Rig says the preset has unsaved changes</td>
+<td>Save the preset in PiPedal, or reload it to discard the changes,
+then press ▶ Rig again.</td>
+</tr>
+<tr>
+<td>The bar says PiPedal isn’t reachable</td>
+<td>PiPedal’s service isn’t running, or the app runs on another machine
+than PiPedal.</td>
+</tr>
+<tr>
+<td>No sound with ▶ Rig</td>
+<td>Check PiPedal’s audio device and channels, the cable to your
+amplification and the volume. In the example rig: the patch cable from
+Re-Amp Send to FX Return, the FX loop switch at −10 dBu and PiPedal’s
+output on both channels.</td>
+</tr>
+<tr>
+<td>Howling or feedback</td>
+<td>PiPedal’s output reaches an input PiPedal listens to. In the example
+rig: Re-Amp Send in the front input, or PiPedal reading input channel
+2.</td>
+</tr>
+<tr>
+<td>Boxy or dark sound through a guitar amp</td>
+<td>The capture includes a cab, or a cab IR block is active after the
+Neural Amp Modeler. Use Amp only captures and bypass the IR.</td>
+</tr>
+<tr>
+<td>Thin, fizzy sound through a full-range speaker or headphones</td>
+<td>An amp-only capture with no cabinet. Use an Amp + Cab capture, or
+add a cab IR after the Neural Amp Modeler.</td>
+</tr>
+<tr>
+<td>Sample doesn’t play</td>
+<td>Install ffmpeg and set up PiPedal as the <a
+href="install-on-pipedal.md#5-pipedal-settings-for--rig-sample-tracks">install
+guide</a> describes.</td>
+</tr>
+<tr>
+<td>Record’s takes play back late or early</td>
+<td>Set <strong>Latency compensation</strong> under <strong>Recording
+settings</strong> on the Record tab: higher if late, lower if
+early.</td>
+</tr>
+<tr>
+<td>Record’s footswitches do nothing</td>
+<td>PiPedal must be on TONE3000 Record, and have the controller selected
+under <strong>Settings → MIDI Input</strong>. The switch must send CC or
+notes.</td>
+</tr>
+<tr>
+<td>The app shows an old version</td>
+<td>Close the app fully and open it again.</td>
+</tr>
+<tr>
+<td>The app can’t be reached at home</td>
+<td>Check that the PiPedal machine is on the network. Older Wi-Fi cards
+may not see every 5 GHz channel: the example’s Broadcom card only finds
+networks on channels 36 to 48, so keep the router’s 2.4 GHz network on,
+or fix its 5 GHz channel instead of Auto.</td>
+</tr>
+</tbody>
+</table>
+<p>More troubleshooting is in the <a
+href="install-on-pipedal.md#troubleshooting">install guide</a>.</p>
+</main>
+<div class="footer">T3K-pipedal-downloader — bruksanvisning</div>
+<script src="mermaid.min.js"></script>
+<script>
+  mermaid.initialize({ startOnLoad: true, theme: 'dark', securityLevel: 'loose' });
+</script>
+</body>
+</html>

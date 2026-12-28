@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc 3.15" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>How it works</title>
+  <style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    span.smallcaps{font-variant: small-caps;}
+    em, em em em, em em em em em {
+      font-style: italic;
+    }
+    em em, em em em em {
+      font-style: normal;
+    }
+    div.columns{display: flex; gap: 1.5em;}
+    div.column{flex: auto;}
+    @media screen {
+    div.columns{gap: min(4vw, 1.5em);}
+    div.column{overflow-x: auto;}
+    }
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    html { -webkit-text-size-adjust: 100%; }
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode, :not(pre) > code.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <link rel="stylesheet" href="system.css" />
+</head>
+<body>
+<header class="top">
+  <a class="app" href="/">← T3K-appen</a>
+  <nav class="pages" aria-label="Dokumentation">
+    <a href="index.html">System</a>
+    <a href="manual.sv.html">Bruksanvisning</a>
+    <a href="manual.en.html">Manual (EN)</a>
+    <a href="systembeskrivning.pdf">System PDF</a>
+  </nav>
+</header>
+<main class="wrap prose">
+<header id="title-block-header">
+<h1 class="title">How it works</h1>
+</header>
+<h1 id="how-it-works">How it works</h1>
+<ul>
+<li><a href="#overview">Overview</a></li>
+<li><a href="#signing-in">Signing in</a></li>
+<li><a href="#browsing-and-installing">Browsing and installing</a></li>
+<li><a href="#rig-preview-playing-a-capture-through-your-rig">Rig
+preview: playing a capture through your rig</a></li>
+<li><a href="#curated-amps">Curated amps</a></li>
+<li><a href="#backing-tracks">Backing tracks</a></li>
+<li><a href="#search-by-sound">Search by sound</a></li>
+<li><a href="#creators">Creators</a></li>
+<li><a href="#test-play-in-the-browser">Test play in the
+browser</a></li>
+<li><a href="#the-installable-app">The installable app</a></li>
+<li><a href="#remote-access">Remote access</a></li>
+<li><a href="#files-and-folders">Files and folders</a></li>
+</ul>
+<h2 id="overview">Overview</h2>
+<p><strong>System documentation (Swedish)</strong> with signal-path and
+architecture diagrams: open <strong>System</strong> in the web app or
+<code>/docs/system/</code> (files installed under
+<code>/etc/t3k-downloader/docs/</code> on the Pi).</p>
+<p>The downloader is a small Node.js server that runs on the PiPedal
+machine, next to PiPedal. Its web app opens in any browser on your
+network. The browser only ever talks to this server; the server talks to
+TONE3000, writes files into PiPedal’s folders and controls PiPedal over
+PiPedal’s own websocket, the same connection PiPedal’s web UI uses.</p>
+<pre class="mermaid">
+flowchart LR
+  subgraph device["Phone or PC"]
+    UI["Web app or installed app"]
+  end
+  subgraph box["PiPedal machine"]
+    SRV["t3k-downloader<br/>Node.js, port 8095"]
+    PP["pipedald<br/>PiPedal"]
+    FS[("/var/pipedal/audio_uploads")]
+  end
+  T3K["TONE3000 API"]
+  UI -->|"HTTPS"| SRV
+  SRV -->|"REST, with your sign-in"| T3K
+  SRV -->|"websocket"| PP
+  SRV -->|"models, IRs, info cards"| FS
+  FS -->|"loaded by"| PP
+</pre>
+<h2 id="signing-in">Signing in</h2>
+<p>The app uses TONE3000’s OAuth sign-in with the publishable key from
+the config. You can sign in two ways:</p>
+<ul>
+<li><strong>With a code</strong> (OAuth device flow): the app shows a
+code, you enter it on tone3000.com from any phone or PC, and the server
+picks up the approval. It needs no redirect URI, so it suits a headless
+PiPedal box.</li>
+<li><strong>With a popup</strong> (OAuth redirect with PKCE): TONE3000
+opens in a popup and redirects back to the server’s
+<code>/callback</code>.</li>
+</ul>
+<p>The tokens are stored on the server only (<code>tokens.json</code> in
+the data directory, readable only by the service) and refreshed
+automatically. The browser never sees them: every TONE3000 request goes
+through the server, which only forwards the read-only endpoints the app
+uses, plus favorites. Requests are rate limited to stay under TONE3000’s
+100 requests per minute, with retries on HTTP 429.</p>
+<h2 id="browsing-and-installing">Browsing and installing</h2>
+<p>The tabs (Trending, Latest, Favorites, Downloaded, Created, Search)
+list TONE3000 tones, filtered by format (NAM or IR) and gear type.
+Search can also be limited to one <a href="#creators">creator</a>.
+<strong>Browse TONE3000</strong> opens TONE3000’s own catalog browser
+(its Select flow); the tone you pick opens in the app.</p>
+<p>When you install models, the server downloads them in a background
+queue and writes them where PiPedal’s own TONE3000 downloader would:</p>
+<ul>
+<li>NAM models go to <code>NeuralAmpModels/&lt;tone title&gt;/</code>
+and IRs to <code>CabIR/&lt;tone title&gt;/</code> under
+<code>/var/pipedal/audio_uploads</code>. These are the folders TooB
+Neural Amp Modeler and TooB Cab IR browse.</li>
+<li>Folder and file names use PiPedal’s percent-encoding, so a tone
+installed here lands in the same folder as the same tone installed from
+inside PiPedal.</li>
+<li>Each tone folder gets a PiPedal-style <code>README.md</code>, and
+the tone image goes to <code>tone3000_thumbnails/</code>, so PiPedal’s
+file browser shows the same info card.</li>
+<li>NAM A2 models are installed by default (PiPedal 2.0 and newer); A1
+can be chosen per tone.</li>
+</ul>
+<p>The <strong>On PiPedal</strong> tab lists the tones installed by this
+app. Tones you delete in PiPedal’s file browser disappear from it.</p>
+<h2 id="rig-preview-playing-a-capture-through-your-rig">Rig preview:
+playing a capture through your rig</h2>
+<p><strong>▶ Rig</strong> next to a model plays that capture through
+PiPedal, so you hear it through your own interface, amp and speaker
+before you install it. In neither mode does audio travel to TONE3000 or
+to the browser: the audio stays inside PiPedal, and only files are
+downloaded.</p>
+<p>When you press ▶ Rig, the server:</p>
+<ol type="1">
+<li>checks that PiPedal’s current preset has no unsaved changes, because
+switching presets would lose them;</li>
+<li>switches PiPedal to its own preset, <strong>TONE3000 Play</strong>
+(TooB File Player → pedals → TooB Neural Amp Modeler → effects → TooB
+Cab IR → TooB File Player for <a href="#backing-tracks">backing
+tracks</a>; see <a href="#play-tab">Play tab</a>). It creates the preset
+in the current bank the first time, renames a <strong>TONE3000
+Preview</strong> preset from older versions, and repairs it if its fixed
+blocks are missing or out of order, keeping the pedals and effects;</li>
+<li>downloads the capture into
+<code>NeuralAmpModels/.t3k-preview/</code> (the most recent 20 are kept,
+plus any the preset still uses) and loads it into the amp, the last
+Neural Amp Modeler;</li>
+<li>with <strong>Rig input: Sample</strong>, also loads a DI clip into
+the File Player and starts it.</li>
+</ol>
+<p><strong>Stop and return to …</strong> stops the clip and switches
+PiPedal back to the preset you had loaded. Your own presets are never
+edited. Preview captures are not installed: they have no info card,
+don’t appear under <strong>On PiPedal</strong>, and are deleted as newer
+previews replace them. Press <strong>Install</strong> to keep one.</p>
+<h3 id="rig-input-guitar">Rig input: Guitar</h3>
+<p>You play live through the capture. The File Player passes your guitar
+straight through.</p>
+<pre class="mermaid">
+flowchart LR
+  subgraph net["Internet"]
+    T3K["TONE3000 API"]
+  end
+  subgraph box["PiPedal machine"]
+    DL["t3k-downloader"]
+    CAP[("NeuralAmpModels/.t3k-preview<br/>capture .nam")]
+    subgraph preset["PiPedal preset: TONE3000 Play"]
+      FP["TooB File Player<br/>(passes the guitar through)"]
+      NAM["TooB Neural Amp Modeler<br/>(the capture)"]
+    end
+  end
+  APP["Web app: ▶ Rig"]
+  GTR["Guitar"] ==> IN["Audio interface input"]
+  IN ==> FP ==> NAM ==> OUT["Audio interface output"] ==> AMP["Amp or speaker"]
+  APP -.->|"play request"| DL
+  DL -.->|"download capture"| T3K
+  DL -.->|"save"| CAP
+  DL -.->|"websocket: switch preset,<br/>load capture"| NAM
+  CAP -.-> NAM
+</pre>
+<p>Thick arrows are audio; dashed arrows are commands and downloads. The
+diagrams leave out the pedals, effects and cabinet of the <a
+href="#play-tab">Play tab</a>.</p>
+<h3 id="rig-input-sample">Rig input: Sample</h3>
+<p>The File Player plays one of TONE3000’s DI clips through the capture;
+your guitar is still mixed in. The clips come from TONE3000’s <a
+href="https://github.com/tone-3000/neural-amp-modeler-wasm">neural-amp-modeler-wasm</a>
+repository and are downloaded once each. This mode needs ffmpeg and a
+PiPedal setting, see the <a
+href="install-on-pipedal.html#5-pipedal-settings-for--rig-sample-tracks">install
+guide</a>.</p>
+<pre class="mermaid">
+flowchart LR
+  subgraph net["Internet"]
+    T3K["TONE3000 API"]
+    GH["GitHub: TONE3000 DI clips"]
+  end
+  subgraph box["PiPedal machine"]
+    DL["t3k-downloader"]
+    CAP[("NeuralAmpModels/.t3k-preview<br/>capture .nam")]
+    CLIP[("shared/audio/Tracks/.t3k-samples<br/>DI clip")]
+    subgraph preset["PiPedal preset: TONE3000 Play"]
+      FP["TooB File Player<br/>(plays the clip)"]
+      NAM["TooB Neural Amp Modeler<br/>(the capture)"]
+    end
+  end
+  APP["Web app: ▶ Rig / ▶ Play sample"]
+  CLIP ==> FP
+  GTR["Guitar (optional)"] -.-> IN["Audio interface input"] -.-> FP
+  FP ==> NAM ==> OUT["Audio interface output"] ==> AMP["Amp or speaker"]
+  APP -.->|"play request + clip"| DL
+  DL -.->|"download capture"| T3K
+  DL -.->|"download clip"| GH
+  DL -.->|"save"| CAP
+  DL -.->|"save"| CLIP
+  DL -.->|"websocket: switch preset, load capture,<br/>load clip, play"| FP
+  CAP -.-> NAM
+</pre>
+<h3 id="which-captures-suit-your-rig">Which captures suit your rig</h3>
+<p>The Play preset’s TooB Cab IR is created switched off. If PiPedal
+feeds a guitar amp and speaker, the speaker is the cabinet, so amp-only
+captures sound most natural; the app says so under the bar, and warns
+about captures that include a cabinet and about cab IR blocks after the
+NAM. Through a full-range (FRFR) speaker or headphones, captures that
+include a cabinet sound right, while amp-only captures need a cab
+IR.</p>
+<h2 id="curated-amps">Curated amps</h2>
+<p>The <strong>Curated amps</strong> tab lists the factory amp captures
+of <a href="https://www.tonegrid.net/">ToneGrid</a>, read in place from
+wherever ToneGrid is installed on the PiPedal machine; the app ships
+none of them and keeps no copy. <code>server/tonegrid.ts</code> looks
+for a <code>PLAY/Amps</code> folder in ToneGrid’s resources in
+<code>toneGridDir</code> (when set), then the VST3 bundle in
+<code>/usr/local/lib/vst3</code> and <code>/usr/lib/vst3</code>, the
+application in <code>/usr/lib/tonegrid</code>,
+<code>/opt/tonegrid</code>, and each user’s <code>~/.vst3</code>. It
+reads the version from the bundle’s <code>moduleinfo.json</code>.</p>
+<p>The server looks again every 10 seconds, and <code>/api/status</code>
+reports <code>curatedAvailable</code>, so the tab, and <strong>Change
+amp</strong> in the backing-track player, appear only while ToneGrid is
+there. Amps and captures get IDs from their category, folder and file
+names, so they stay the same across ToneGrid updates as long as ToneGrid
+keeps those names. Playing a capture copies only that file into the
+preview folder, as for any tone, because PiPedal loads models only from
+its own upload folders. Setting <code>curatedDir</code> replaces
+ToneGrid with a folder of your own in the same layout.</p>
+<h2 id="tonebank-library">ToneBank library</h2>
+<p>The <strong>Library</strong> tab lists ToneGrid’s bundled preset
+banks next to <code>PLAY/Amps</code> inside the ToneGrid resources
+folder: <strong>ToneBank</strong>
+(<code>Presets/ToneBank/tonebank.json</code>, song presets) and
+<strong>Classic Tones</strong>
+(<code>Presets/ClassicTones/classic-tones.json</code>). The app reads
+those files in place and does not copy presets.</p>
+<p>Each entry is a full ToneGrid rig in JSON (pedals, rack FX, amp and
+IR by content hash). <strong>▶ Rig</strong> rebuilds as much of it as
+PiPedal can play in the Play preset; see <a href="#play-tab">Play
+tab</a>. When <strong>Change amp</strong> led to the Library, ▶ Rig only
+swaps the amp capture.</p>
+<p>Preset metadata often lists <strong>TONE3000</strong> URLs in
+<code>dependencies[].attribution</code> (and factory amps ship
+<code>.tonegrid-tone3000.json</code> with <code>url</code> and
+<code>tone_id</code>). The Library tab turns those into in-app links to
+open a tone in the downloader. User presets under
+<code>~/Documents/ToneGrid/Presets</code> (<code>.tonexrig</code>) are
+not scanned in v1.</p>
+<p><code>/api/status</code> reports <code>tonebankAvailable</code> when
+<code>tonebank.json</code> is readable. First load builds a SHA-256
+index of every factory <code>.nam</code> file under
+<code>PLAY/Amps</code> so ToneBank hashes resolve reliably.</p>
+<h2 id="play-tab">Play tab</h2>
+<p>The <strong>Play</strong> tab edits the TONE3000 Play preset as a
+rig. <code>server/play.ts</code> reads the pedalboard over PiPedal’s
+websocket and splits it by position: the hidden sample File Player, any
+number of blocks before the amp (<code>pre</code>), the amp (the last
+Neural Amp Modeler), any number of blocks after it (<code>post</code>),
+the TooB Cab IR (<code>cab</code>) and the hidden backing-track File
+Player. For every block it sends the plugin’s control metadata from
+PiPedal’s plugin list (range, units, logarithmic scale, toggles and
+enumerations), so the web page draws the controls as PiPedal does.</p>
+<ul>
+<li><strong>Adding, removing and moving</strong> a block rebuilds the
+pedalboard with <code>updateCurrentPedalboard</code> and saves the
+preset.</li>
+<li><strong>Knobs</strong> send <code>previewControl</code> while
+dragging and <code>setControl</code> plus <code>saveCurrentPreset</code>
+on release. On/off uses <code>setPedalboardItemEnable</code>.</li>
+<li><strong>Files</strong> (a NAM capture, a cabinet IR or a convolution
+reverb impulse) are set with <code>setPatchProperty</code>. Files must
+be under PiPedal’s upload folders, so ToneGrid pedal captures are copied
+to <code>NeuralAmpModels/.t3k-play/pedals/</code> and cabinet IRs to
+<code>CabIR/.t3k-play/</code>.</li>
+</ul>
+<p><strong>Meters</strong> show the rig’s input (<strong>IN</strong>, on
+the wire between the guitar and the first block) and PiPedal’s output
+(<strong>OUT</strong>, on the wire into the cabinet) like PiPedal’s
+pedalboard view does. IN is the output of the hidden sample File Player
+(the status’s <code>inputMeter</code>), which passes the guitar through
+and carries a sample or guitar track while one plays; without that
+player it is PiPedal’s input (-2).
+<code>GET /api/play/meters?input=&lt;id&gt;</code> is a Server-Sent
+Events stream. For each listening page it opens its own PiPedal
+websocket, sends <code>hello</code>, subscribes to
+<code>addVuSubscription</code> for that block and the pedalboard’s
+output (-3), and forwards each <code>onVuUpdate</code> (about 29 a
+second) as <code>{id, stereo, l, r}</code>, with peak levels where 1 is
+full scale. The page opens the stream only while Play is visible and
+PiPedal is on the Play preset, and reopens it when
+<code>inputMeter</code> changes.
+<code>web/src/components/VuMeter.tsx</code> draws the levels with
+PiPedal’s scale (-35 to +6 dB, green up to -12 dB, yellow up to 0 dB,
+red above), and a peak marker that holds for 2 s and then falls 20 dB a
+second.</p>
+<p><code>server/tonegridGear.ts</code> reads ToneGrid’s
+<code>PLAY/Pedals/*/module.json</code> for its NAM pedals (each capture
+with label, file and SHA-256, and the pedal’s picture) and
+<code>PLAY/Cabinets/catalog.json</code> for its cabinet IRs and the IR
+it recommends for each amp.</p>
+<h3 id="plugin-pictures">Plugin pictures</h3>
+<p>PiPedal plugins with a picture are shown in a grid like the ToneGrid
+pedals when adding a block, and with the picture on their card; the rest
+are listed with PiPedal’s type icon. <code>server/pluginImages.ts</code>
+takes the picture from <code>pluginImagesDir</code>
+(<code>&lt;dataDir&gt;/plugin-images</code>, so
+<code>/var/lib/t3k-downloader/plugin-images</code> when installed),
+where <code>plugin-images.json</code> maps plugin URIs to PNG, JPEG,
+WebP or SVG files in the same folder:</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span> <span class="dt">&quot;https://dusk-audio.github.io/plugins/tape-echo&quot;</span><span class="fu">:</span> <span class="st">&quot;tape-echo-2.png&quot;</span> <span class="fu">}</span></span></code></pre></div>
+<p>The file is read again when it changes, so adding a picture needs no
+restart. A plugin that isn’t listed but has a MOD GUI shows its
+<code>modgui:thumbnail</code>, fetched from PiPedal’s
+<code>/resources/_/thumbnail?ns=&lt;uri&gt;</code>. Pictures are served
+at <code>/api/play/plugins/&lt;id&gt;/image</code>, where the id is the
+plugin URI in base64url. The grid shows a picture up to 72 pixels high,
+so an upright picture (a pedal’s face, or a section of a wide panel)
+works best.</p>
+<p>Calf plugins are listed with the category icons of Calf’s manual
+(<code>/usr/share/doc/calf/images/icons</code>: synthesizer, modulation,
+delay, dynamics, filters, distortion and tools) instead of PiPedal’s
+type icons, with each plugin in the category the manual gives it.
+<code>server/calfIcons.ts</code> holds that list and serves the icons at
+<code>/api/play/icons/calf/&lt;category&gt;</code>. Without the manual
+they keep PiPedal’s icons.</p>
+<p>Loading a Library preset maps the ToneGrid rig to the Play
+preset:</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>ToneGrid</th>
+<th>Play preset</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pedals in <code>sound.layout</code> order whose model is a NAM
+capture (by SHA-256)</td>
+<td>Neural Amp Modeler blocks before the amp, with the pedal’s input and
+output levels</td>
+</tr>
+<tr>
+<td>Algorithmic pedals (compressor, boost), graphic EQ</td>
+<td>Not loaded; listed as not available</td>
+</tr>
+<tr>
+<td>Amp (by SHA-256, through Curated amps)</td>
+<td>The amp’s capture, with <code>gainDb</code> and
+<code>volumeDb</code> as Input and Output</td>
+</tr>
+<tr>
+<td><code>fx.delay</code>, <code>fx.reverb</code>,
+<code>fx.chorus</code>, <code>fx.mod</code> (chorus or flanger)</td>
+<td>TooB Delay, TooB Freeverb, TooB CE-2 Chorus, TooB BF-2 Flanger, in
+ToneGrid’s order (modulation, delay, reverb)</td>
+</tr>
+<tr>
+<td><code>fx.compressor</code>, <code>fx.eq</code></td>
+<td>Not loaded; listed as not available</td>
+</tr>
+<tr>
+<td>Cabinet (by SHA-256, or ToneGrid’s recommendation for the amp)</td>
+<td>The Cab IR’s impulse file; the Cab IR’s on/off state is kept</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Save as preset…</strong> copies the preview captures the rig
+uses to <code>NeuralAmpModels/.t3k-play/saved/</code>, points the blocks
+at the copies, and calls PiPedal’s <code>saveCurrentPresetAs</code> in
+the current bank after the current preset. PiPedal stays on TONE3000
+Play.</p>
+<p>The <strong>Pedalboards</strong> tab lists those saved rigs, and
+under <strong>PiPedal presets</strong> the other presets in PiPedal’s
+current bank, read from its saved bank file: not this app’s own presets,
+nor those with the name of a saved rig. Their blocks are shown in signal
+order, with the last Neural Amp Modeler as the amp. <strong>Load in
+PiPedal</strong> switches PiPedal to the preset with
+<code>loadPreset</code>, unless the loaded preset has unsaved changes;
+the Play rig doesn’t change.</p>
+<h2 id="backing-tracks">Backing tracks</h2>
+<p>The <strong>Backing tracks</strong> tab keeps a collection of YouTube
+backing tracks on the server and plays them through the preview preset’s
+second File Player, after the Neural Amp Modeler. TooB File Player
+outputs its input plus its file, each with its own level, so the second
+player passes the amp sound through and adds the backing track
+unprocessed.</p>
+<pre class="mermaid">
+flowchart LR
+  subgraph net["Internet"]
+    YT["YouTube"]
+  end
+  subgraph box["PiPedal machine"]
+    DL["t3k-downloader<br/>+ yt-dlp, ffmpeg"]
+    TRK[("shared/audio/Tracks/Backing tracks<br/>track .flac")]
+    subgraph preset["PiPedal preset: TONE3000 Play"]
+      FP["TooB File Player<br/>(passes the guitar through)"]
+      NAM["TooB Neural Amp Modeler<br/>(the capture)"]
+      BT["TooB File Player<br/>(guitar + backing track)"]
+    end
+  end
+  APP["Web app: Backing tracks"]
+  MIDI["MIDI controller"]
+  GTR["Guitar"] ==> IN["Audio interface input"] ==> FP ==> NAM ==> BT ==> OUT["Audio interface output"] ==> AMP["Amp or speaker"]
+  TRK ==> BT
+  APP -.->|"add link, play, pause, seek"| DL
+  DL -.->|"download audio, thumbnail"| YT
+  DL -.->|"cut Start to End, save"| TRK
+  DL -.->|"websocket: load track, play,<br/>levels, MIDI bindings"| BT
+  MIDI -.->|"Play / Pause, Back to start, Pause"| BT
+</pre>
+<ol type="1">
+<li><strong>Adding:</strong> the server reads the video id and an
+optional <code>t=</code> start from the link, gets the title from
+YouTube’s oEmbed endpoint and caches the thumbnail. A single background
+queue then downloads the best audio stream with yt-dlp (kept, so editing
+Start or End doesn’t download again) and cuts the part from Start to End
+with ffmpeg into a FLAC file, with the thumbnail as cover art.</li>
+<li><strong>Playing:</strong> the server switches to the preview preset
+as ▶ Rig does, adding the backing player if the preset is from an older
+version (the existing blocks and their settings are kept), loads the
+FLAC file and starts it. The tab polls the player’s state, position and
+length once a second while it plays.</li>
+<li><strong>Transport:</strong> Play/Pause, Pause and Stop are the File
+Player’s own trigger controls, and the position bar sets its
+<code>seek</code> property. Restart is Stop followed by Play once the
+file is cued.</li>
+<li><strong>MIDI:</strong> <strong>Learn</strong> asks PiPedal to report
+the next MIDI message, then stores it as a MIDI binding on the backing
+player’s trigger in the preview preset and saves the preset. PiPedal
+handles the switch itself from then on, so it works without the
+app.</li>
+</ol>
+<h3 id="guitar-theory">Guitar theory</h3>
+<p>The <strong>Guitar theory</strong> card on the same tab runs in the
+browser, except for finding backing tracks for its songs. Its five views
+(Notes, Scales, CAGED, Triads and Songs), the scale patterns, CAGED
+shapes and templates, triads, fret spacing and song list are adapted
+from <a href="https://github.com/radzionc/guitar">radzionc/guitar</a>
+(MIT, see <a
+href="https://github.com/uabhabm/t3k-pipedal-downloader/blob/main/THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a>)
+and live in <code>web/src/theory/</code> and
+<code>web/src/components/theory/</code>. Long form, the full-scale
+overlay, interval labels and the track’s key are this app’s own
+additions.</p>
+<p>Each view has a hash link such as
+<code>#/scales/pentatonic/e/minor</code>,
+<code>#/caged/chords/major/c</code> or <code>#/triads/4/c</code>.
+Opening one switches the app to the Backing tracks tab and opens the
+card there; while the card is open, the address follows the view with
+<code>history.replaceState</code>, so the browser history doesn’t fill
+up. The current view, settings, open song topics and learned songs are
+kept in the browser’s local storage, per device.</p>
+<p><strong>Find backing track</strong> on a song asks the server to
+search YouTube with
+<code>yt-dlp --flat-playlist "ytsearch6:&lt;song&gt; &lt;artist&gt; backing track"</code>,
+which lists videos without downloading anything. Picking one adds it to
+the collection as above, with the song’s id stored on the track
+(<code>song</code> in <code>tracks.json</code>), and the tab plays it as
+soon as its status turns ready. A song shows the track that carries its
+id; picking another version moves the id to the new track.</p>
+<h2 id="record">Record</h2>
+<p>The <strong>Record</strong> tab records two guitar parts over a
+backing track with PiPedal’s own plugins. It keeps every guitar as a dry
+track and plays it back through its own Neural Amp Modeler, so amps can
+change after recording and nothing has to be rendered.</p>
+<pre class="mermaid">
+flowchart LR
+  subgraph box["PiPedal machine"]
+    APP["t3k-downloader<br/>(server/recorder.ts)"]
+    TRK[("Tracks/.t3k-record<br/>guitar1-N.flac, guitar2-N.flac")]
+    REC[("Audio Recordings<br/>rec-….wav")]
+    subgraph preset["PiPedal preset: TONE3000 Record"]
+      RI["TooB Record Input<br/>(dry input)"]
+      subgraph split["Split, L/R mode"]
+        P1["File Player: Guitar 1"] ==> N1["Neural Amp Modeler: Guitar 1 amp"]
+        P2["File Player: Guitar 2"] ==> N2["Neural Amp Modeler: Guitar 2 amp"]
+      end
+      BT["File Player: Backing track"]
+    end
+  end
+  GTR["Guitar"] ==> RI ==> P1
+  RI ==> P2
+  N1 ==> BT
+  N2 ==> BT
+  BT ==> OUT["Output"]
+  RI -.->|"saves each pass"| REC
+  REC -.->|"ffmpeg splice"| APP
+  APP -.->|"new track"| TRK
+  TRK -.-> P1
+  TRK -.-> P2
+  MIDI["MIDI footswitches"] -.->|"PiPedal MIDI listener"| APP
+</pre>
+<ol type="1">
+<li><strong>The preset:</strong> the server builds TONE3000 Record from
+scratch the first time and saves it in the current bank. The split runs
+in L/R mode, which with a mono input feeds the input to both chains and
+mixes them by the split’s two volumes, used for the guitar levels and
+mutes. Each guitar player passes the input through only while its guitar
+is armed (<code>volIn</code> 0 dB, otherwise −40 dB, which is off), so
+you hear your guitar through the armed guitar’s amp. Blocks are found by
+plugin and title, so blocks the user adds are kept, and missing ones are
+put back.</li>
+<li><strong>A pass:</strong> TooB File Player plays from the start of
+its file after a seek, so the three File Players don’t seek. At the
+cursor 0 they’re rewound with Stop. Elsewhere, each gets a copy of its
+track cut by ffmpeg to start at the cursor (prepared in the background
+when the cursor moves). Play or Record waits until all three are cued,
+then starts them and TooB Record Input in one burst of websocket
+messages, so they start in the same audio cycle or close to it. The
+recorder runs for the whole pass; punch-in and punch-out times are taken
+from the server clock relative to the start. While a take is open, the
+armed guitar’s player mutes its file, so the old take isn’t heard under
+the new one.</li>
+<li><strong>Keeping a take:</strong> on Stop, the server stops
+everything, waits until TooB Record Input has written its file (it
+reports the path in its <code>audioFile</code> property, which PiPedal
+stores in the pedalboard), and splices the punched parts into the
+guitar’s track in one ffmpeg run. Every part is cut by sample number
+(<code>atrim start_sample/end_sample</code>, padded with
+<code>apad whole_len</code>), with 4 ms fades at the joins, so the track
+keeps its exact length and later parts stay in time. The capture part is
+taken from the recording shifted by the round-trip latency: (buffers +
+1) × buffer size ÷ sample rate + 1.5 ms for the converters, from
+PiPedal’s audio settings, unless set by hand. The new track gets a new
+file name, which makes PiPedal load it; the previous file is kept for
+one level of undo, and the pass’s recording is deleted.</li>
+<li><strong>Amps:</strong> <strong>Change amp</strong> copies the chosen
+curated capture to <code>NeuralAmpModels/.t3k-record/</code>, so the ▶
+Rig preview’s cleanup can’t remove it, and loads it into that guitar’s
+Neural Amp Modeler.</li>
+<li><strong>Footswitches:</strong> the server keeps a websocket open to
+PiPedal with <code>listenForMidiEvent</code>, which reports every
+note-on and control change from PiPedal’s MIDI input, and reconnects
+when PiPedal restarts. <strong>Learn</strong> stores the next message as
+the action’s trigger and watches for a release (value 0) within 1.5 s,
+which marks a momentary switch: those act only on the press, latching
+switches on every message. Bindings are kept in
+<code>record-midi.json</code> and act only while PiPedal is on TONE3000
+Record.</li>
+</ol>
+<p>The session (backing track, cursor, armed guitar, tracks, takes,
+levels and the preset to return to) is kept in
+<code>record-session.json</code>, so a recording survives restarts and
+can be continued from any device.</p>
+<h2 id="search-by-sound">Search by sound</h2>
+<p>The <strong>Search by sound</strong> tab uses TONE3000’s <a
+href="https://www.tone3000.com/blog/search-by-audio-tone2vec">search by
+audio</a>. Its Tone2Vec model describes how a recording sounds in 128
+numbers, independent of the notes played, and TONE3000 returns the NAM
+A2 captures whose numbers are closest.</p>
+<pre class="mermaid">
+sequenceDiagram
+  participant B as Browser
+  participant S as t3k-downloader
+  participant T as TONE3000 API
+  B->>S: get a riff (or pick a file)
+  Note over B: decode, mix to mono,<br/>resample to 48 kHz, 24-bit WAV
+  B->>S: POST /api/audio-search/embed (WAV)
+  S->>T: POST /uploads
+  S->>T: PUT the WAV to the upload URL
+  S->>T: POST /embeddings
+  T-->>S: Tone2Vec vector (128 numbers)
+  S-->>B: vector
+  B->>S: POST /api/audio-search/similar (vector, filters)
+  S->>T: POST /models/similar
+  T-->>S: up to 25 captures with their tones
+  S-->>B: results: ▶ Rig, Install, Details
+</pre>
+<ul>
+<li><strong>What to search with:</strong> one of the six riffs from
+TONE3000’s blog post, or your own recording of a guitar or bass on its
+own, 2 to 60 seconds. Amp, cab and effects in the recording count as
+part of the tone. TONE3000 stores every recording you upload, so each
+riff is uploaded only once per session.</li>
+<li><strong>Filters:</strong> gear type, such as <strong>Amp
+only</strong> (TONE3000’s Amp Only filter, captures without a cabinet,
+for playing through a real amp and speaker or a cab IR), and popular
+tones only (a TONE3000 trending score of at least 0.5, as TONE3000’s
+Related Tones uses). Changing a filter searches again with the same
+vector, without uploading again. The app remembers both filters on each
+device.</li>
+<li><strong>Results:</strong> each has a similarity score (1 is
+identical; TONE3000 says a capture’s closest match by another creator
+scores about 0.88, and a random pair about 0.1), <strong>▶ Rig</strong>,
+<strong>Install</strong> for just that capture, and
+<strong>Details</strong> for the whole tone. For a riff, the app offers
+the DI clip TONE3000’s demo plays its results through as the rig’s
+sample.</li>
+<li>The riff list comes from
+<code>https://www.tone3000.com/labs/audio-search.json</code>, the data
+behind the blog post rather than a documented API. The server caches the
+list and the riff audio in its data directory.</li>
+</ul>
+<h2 id="creators">Creators</h2>
+<p>The <strong>Creators</strong> tab lists TONE3000 creators with public
+content, from TONE3000’s <code>GET /users</code>. Search by username, or
+sort by most tones, downloads, favorites or models; TONE3000 returns ten
+creators per page, so <strong>Load more</strong> fetches the next
+ten.</p>
+<p>Each creator has two shortcuts:</p>
+<ul>
+<li><strong>Tones</strong> opens Search limited to that creator
+(<code>creators=&lt;username&gt;</code> on TONE3000’s tone search),
+still filtered by format, architecture and gear, and combinable with a
+search term and sort order.</li>
+<li><strong>Search by sound</strong> limits Search by sound to that
+creator’s captures, for example to find the capture from a creator you
+trust that sounds closest to a riff.</li>
+</ul>
+<p>The limit shows as an <strong>Only <span class="citation"
+data-cites="username">@username</span></strong> chip in Search and
+Search by sound; ✕ removes it, and Search by sound then searches again
+with the same recording. <strong>More from this creator</strong> in a
+tone’s details does the same as Tones.</p>
+<h2 id="test-play-in-the-browser">Test play in the browser</h2>
+<p>The tone view also has TONE3000’s own NAM web player (<a
+href="https://github.com/tone-3000/neural-amp-modeler-wasm">neural-amp-modeler-wasm</a>),
+which runs the capture inside the browser on your phone or PC. PiPedal
+isn’t involved.</p>
+<ul>
+<li><strong>Sample</strong> plays one of TONE3000’s 34 guitar and bass
+DI clips through the capture.</li>
+<li><strong>Plug in and play</strong> and <strong>Live rig</strong> run
+your guitar through the capture live, using the phone or PC’s audio
+interface. Live rig sets up the input, gain and output once for the
+whole page. Output selection needs Chrome or Edge.</li>
+<li>A <strong>cab IR</strong> can be added: TONE3000’s demo cabs or any
+IR installed on PiPedal, with “None (real cab)” for playing into a real
+cabinet.</li>
+<li>It runs NAM A2 models, and needs HTTPS (or localhost), because
+browsers only allow audio worklets and guitar input on secure
+pages.</li>
+</ul>
+<p>Compared with ▶ Rig, the browser player adds noticeably more latency,
+and you hear the phone or PC’s output instead of your PiPedal rig.</p>
+<h2 id="the-installable-app">The installable app</h2>
+<p>The web app is a Progressive Web App: a manifest and icons let
+browsers install it with its own icon and window, and a service worker
+caches the app itself (page, scripts, styles and the NAM player’s
+WebAssembly). The app then starts quickly, and when the PiPedal machine
+is off it shows its own “Cannot reach the downloader server” message.
+API calls are never cached, and a new version is picked up the next time
+the app opens while the server is reachable.</p>
+<p>When the app runs as an installed app, TONE3000’s sign-in popup can
+open in a separate browser tab. The callback page broadcasts the result
+to the app, and the app also checks the sign-in again when you switch
+back to it.</p>
+<h2 id="remote-access">Remote access</h2>
+<p>Through a Cloudflare Tunnel hostname, the whole app works away from
+home, including ▶ Rig: the browser sends commands to the server, and the
+server talks to PiPedal locally. The server trusts the
+<code>X-Forwarded-Proto</code> header from local proxies such as
+<code>cloudflared</code>, so the OAuth redirect address stays correct
+behind the tunnel.</p>
+<p>The server also runs a small proxy for PiPedal’s own web UI on
+<code>127.0.0.1:8096</code>. PiPedal’s web client always connects to
+<code>ws://&lt;host&gt;:&lt;port&gt;/pipedal</code>, which browsers
+block on HTTPS pages. The proxy points PiPedal at the public hostname
+and injects a script that upgrades those connections to
+<code>wss://</code> and <code>https://</code>.</p>
+<h2 id="files-and-folders">Files and folders</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Path</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/opt/t3k-downloader</code></td>
+<td>The app</td>
+</tr>
+<tr>
+<td><code>/etc/t3k-downloader/config.json</code></td>
+<td>Configuration, including the publishable key</td>
+</tr>
+<tr>
+<td><code>/etc/t3k-downloader/cert.pem</code>, <code>key.pem</code></td>
+<td>Self-signed HTTPS certificate</td>
+</tr>
+<tr>
+<td><code>/var/lib/t3k-downloader/tokens.json</code></td>
+<td>Your TONE3000 sign-in</td>
+</tr>
+<tr>
+<td><code>/var/lib/t3k-downloader/pipedal-preview.json</code></td>
+<td>The current ▶ Rig preview and the preset to return to</td>
+</tr>
+<tr>
+<td><code>/var/lib/t3k-downloader/audio-search/</code></td>
+<td>Cached search riffs</td>
+</tr>
+<tr>
+<td><code>/var/pipedal/audio_uploads/NeuralAmpModels/&lt;tone&gt;/</code></td>
+<td>Installed NAM models, with <code>README.md</code> info cards</td>
+</tr>
+<tr>
+<td><code>/var/pipedal/audio_uploads/CabIR/&lt;tone&gt;/</code></td>
+<td>Installed IRs</td>
+</tr>
+<tr>
+<td><code>/var/pipedal/audio_uploads/tone3000_thumbnails/</code></td>
+<td>Tone images for PiPedal’s info cards</td>
+</tr>
+<tr>
+<td><code>/var/pipedal/audio_uploads/NeuralAmpModels/.t3k-preview/</code></td>
+<td>▶ Rig preview captures (the most recent 20)</td>
+</tr>
+<tr>
+<td><code>/var/pipedal/audio_uploads/shared/audio/Tracks/.t3k-samples/</code></td>
+<td>DI clips for ▶ Rig’s sample mode</td>
+</tr>
+<tr>
+<td><code>/var/pipedal/audio_uploads/shared/audio/Tracks/Backing tracks/</code></td>
+<td>Backing tracks, cut and ready to play</td>
+</tr>
+<tr>
+<td><code>/var/lib/t3k-downloader/backing/</code></td>
+<td>The backing-track collection (<code>tracks.json</code>), downloaded
+audio and thumbnails</td>
+</tr>
+<tr>
+<td><code>/var/lib/t3k-downloader/record-session.json</code>,
+<code>record-midi.json</code></td>
+<td>The Record tab’s session and footswitches</td>
+</tr>
+<tr>
+<td><code>/var/pipedal/audio_uploads/shared/audio/Tracks/.t3k-record/</code></td>
+<td>Record’s dry guitar tracks (the current one and one undo level per
+guitar)</td>
+</tr>
+<tr>
+<td><code>/var/pipedal/audio_uploads/NeuralAmpModels/.t3k-record/</code></td>
+<td>The amps of Record’s two guitars</td>
+</tr>
+<tr>
+<td><code>/var/pipedal/audio_uploads/shared/audio/Audio Recordings/</code></td>
+<td>TooB Record Input’s recordings; Record deletes each pass’s file
+after splicing it</td>
+</tr>
+<tr>
+<td><code>/usr/local/lib/vst3/ToneGrid.vst3/</code></td>
+<td>ToneGrid, installed separately; Curated amps reads
+<code>Contents/Resources/PLAY/Amps</code>; Library reads
+<code>Contents/Resources/Presets/ToneBank/tonebank.json</code></td>
+</tr>
+</tbody>
+</table>
+</main>
+<div class="footer">T3K-pipedal-downloader — bruksanvisning</div>
+<script src="mermaid.min.js"></script>
+<script>
+  mermaid.initialize({ startOnLoad: true, theme: 'dark', securityLevel: 'loose' });
+</script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Library — ToneBank och artister</title>
+    <link rel="stylesheet" href="system.css" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="app" href="/">← T3K-appen</a>
+      <nav class="pages" aria-label="Systemdokumentation">
+        <a href="index.html">Översikt</a>
+        <a href="arkitektur.html">Arkitektur</a>
+        <a href="ljudvagar.html">Ljudvägar</a>
+        <a href="play.html">Play-kedjan</a>
+        <a href="library.html" aria-current="page">Library</a>
+        <a href="tone3000.html">TONE3000</a>
+        <a href="backing.html">Backing tracks</a>
+        <a href="record.html">Record</a>
+        <a href="plugins.html">LV2-plugins</a>
+        <a href="manual.sv.html">Bruksanvisning</a>
+        <a href="manual.en.html">Manual (EN)</a>
+        <a href="systembeskrivning.pdf">System PDF</a>
+      </nav>
+    </header>
+    <main class="wrap">
+      <h1>Library (ToneBank)</h1>
+      <p class="lead">
+        ToneGrids bundna banker läses på plats från VST3-resurser: <code>Presets/ToneBank/tonebank.json</code> och
+        <code>Presets/ClassicTones/classic-tones.json</code>, bredvid <code>PLAY/Amps/</code>.
+      </p>
+
+      <pre class="mermaid">
+flowchart LR
+  TG[ToneGrid Resources] --> JSON[tonebank.json]
+  JSON --> API["/api/tonebank"]
+  API --> WEB[Library-flik]
+  JSON --> DEP[dependencies SHA-256]
+  DEP --> CUR[Curated amps index]
+  CUR --> RIG[▶ Rig / Play-load]
+  DEP --> T3K[TONE3000-länkar]
+      </pre>
+
+      <h2>Vad varje preset innehåller</h2>
+      <ul>
+        <li>Metadata: artist, låt, del, genre, skapare</li>
+        <li>Hel rigg i JSON: pedaler, rack-FX, NAM-amp, IR (hash + filreferenser)</li>
+        <li><code>dependencies[]</code>: namn, kind (amp/cab/pedal), attribution med TONE3000-URL</li>
+        <li><code>sound</code>: exakta ToneGrid-knappvärden (används vid full mappning till Play)</li>
+      </ul>
+
+      <h2>Artist- och ljuduppsättningar</h2>
+      <p>
+        ToneBank listar hundratals låt-/artist-presets (t.ex. Metallica — Master of Puppets). ▶ Rig väljer factory
+        amp-capture via SHA-256-match mot <code>PLAY/Amps</code>. Pedalnamn och TONE3000-länkar visas i gear-listan; full
+        kedja byggs när Play laddar från Library.
+      </p>
+
+      <p>Utvecklingskopia på PC: <code>jam/Presets/</code>. På Pi: ToneGrid under <code>/usr/local/lib/vst3/</code> m.fl.</p>
+
+      <div class="footer"><a href="tone3000.html">TONE3000-installation →</a></div>
+    </main>
+    <script src="mermaid.min.js"></script>
+    <script>
+      mermaid.initialize({ startOnLoad: true, theme: 'dark', securityLevel: 'loose' });
+    </script>
+  </body>
+</html>

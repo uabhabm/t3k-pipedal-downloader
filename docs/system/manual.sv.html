@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Bruksanvisning — TONE3000 × PiPedal</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <link rel="stylesheet" href="system.css" />
+</head>
+<body>
+<header class="top">
+  <a class="app" href="/">← T3K-appen</a>
+  <nav class="pages" aria-label="Dokumentation">
+    <a href="index.html">System</a>
+    <a href="manual.sv.html">Bruksanvisning</a>
+    <a href="manual.en.html">Manual (EN)</a>
+    <a href="systembeskrivning.pdf">System PDF</a>
+  </nav>
+</header>
+<main class="wrap prose">
+<header id="title-block-header">
+<h1 class="title">Bruksanvisning — TONE3000 × PiPedal</h1>
+</header>
+<h1 id="bruksanvisning">Bruksanvisning</h1>
+<p><em><a href="manual.md">English version</a></em></p>
+<p>TONE3000-nedladdaren är en följeslagare till <a
+href="https://github.com/rerdavies/pipedal">PiPedal</a>. Från mobilen
+eller datorn hittar du NAM-captures på <a
+href="https://www.tone3000.com">TONE3000</a>, lyssnar på dem genom din
+egen PiPedal-rigg och installerar dem du gillar.</p>
+<p>Appen fungerar med vilken PiPedal-rigg som helst: alla ljudkort som
+PiPedal stöder, kopplade till en gitarrförstärkare, ett slutsteg, en
+fullregisterhögtalare eller hörlurar. Manualen använder en rigg som
+genomgående exempel, PiPedal på en HP EliteDesk-minidator med en
+<strong>Laney IRT-Studio</strong> (Ironheart Studio) som både ljudkort
+och förstärkare. Där exemplets inställningar dyker upp anpassar du dem
+efter ditt eget ljudkort och din förstärkning.</p>
+<p>Installationen beskrivs i <a href="install-on-pipedal.md">Install on
+PiPedal</a> och den tekniska bakgrunden i <a href="how-it-works.md">How
+it works</a>, båda på engelska. Knappar och flikar heter samma sak här
+som i appen, alltså på engelska.</p>
+<ul>
+<li><a href="#1-varför-appen">1. Varför appen?</a></li>
+<li><a href="#2-din-rigg-och-ljudvägen">2. Din rigg och
+ljudvägen</a></li>
+<li><a href="#3-öppna-appen">3. Öppna appen</a></li>
+<li><a href="#4-appen-i-korthet">4. Appen i korthet</a></li>
+<li><a href="#5-prova-ett-capture-i-riggen">5. Prova ett capture i
+riggen</a></li>
+<li><a href="#6-kabinett-eller-inte">6. Kabinett eller inte</a></li>
+<li><a href="#7-hitta-toner">7. Hitta toner</a></li>
+<li><a href="#8-installera-captures">8. Installera captures</a></li>
+<li><a href="#9-tips-och-felsökning">9. Tips och felsökning</a></li>
+</ul>
+<h2 id="varför-appen">1. Varför appen?</h2>
+<p>TONE3000 har ett enormt bibliotek av NAM-captures, och de låter
+väldigt olika beroende på förstärkare, gain, kabinett och vilken rigg de
+spelas genom. Det enda säkra sättet att välja är att lyssna genom sin
+egen rigg. Att göra det för hand innebär att ladda ner ett capture, få
+över det till PiPedal, ladda det i en preset, spela, och börja om för
+nästa.</p>
+<p>PiPedal kan själv ladda ner toner från TONE3000. Den här appen lägger
+till steget före: att hitta och provlyssna captures. Mobilen blir en
+fjärrkontroll, och ett capture spelar genom din förstärkare några
+sekunder efter att du tryckt, utan att dina egna presets rörs.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Jag vill…</th>
+<th>Använd</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Höra ett capture genom min egen förstärkare och högtalare innan jag
+installerar det</td>
+<td><strong>▶ Rig</strong> (<a
+href="#5-prova-ett-capture-i-riggen">5</a>)</td>
+</tr>
+<tr>
+<td>Spela en låts hela rigg, med pedaler, förstärkare, effekter och
+kabinett, och justera varje ratt</td>
+<td><strong>Play</strong> och ▶ Rig i <strong>Library</strong> (<a
+href="#play-fliken">5</a>)</td>
+</tr>
+<tr>
+<td>Jämföra captures utan att ta upp gitarren</td>
+<td><strong>▶ Rig</strong> med <strong>Sample</strong>: 34
+DI-inspelningar av gitarr och bas (<a
+href="#gitarr-eller-testgitarr">5</a>)</td>
+</tr>
+<tr>
+<td>Gå igenom ett stort paket snabbt</td>
+<td><strong>▶ Rig</strong> på varje modell i en ton, en efter en (<a
+href="#steg-för-steg">5</a>)</td>
+</tr>
+<tr>
+<td>Hitta tonen från en låt eller min egen inspelning</td>
+<td><strong>Search by sound</strong> (<a
+href="#73-search-by-sound">7.3</a>)</td>
+</tr>
+<tr>
+<td>Hitta captures från creators jag litar på, eller se vilka som är
+populära</td>
+<td><strong>Creators</strong> (<a href="#74-creators">7.4</a>)</td>
+</tr>
+<tr>
+<td>Hitta captures som passar min rigg, med eller utan kabinett</td>
+<td>Filtret <strong>Amp only</strong> och kabinettråden (<a
+href="#6-kabinett-eller-inte">6</a>)</td>
+</tr>
+<tr>
+<td>Bläddra i hela TONE3000-katalogen och välja därifrån</td>
+<td><strong>Browse TONE3000</strong> (<a
+href="#75-browse-tone3000">7.5</a>)</td>
+</tr>
+<tr>
+<td>Installera i PiPedal med ett tryck, och se vad som är
+installerat</td>
+<td><strong>Install</strong> och <strong>On PiPedal</strong> (<a
+href="#8-installera-captures">8</a>)</td>
+</tr>
+<tr>
+<td>Prova ett capture när jag inte är vid riggen</td>
+<td><strong>Test play</strong> i webbläsaren (<a
+href="#testspela-i-webbläsaren">5</a>)</td>
+</tr>
+<tr>
+<td>Jamma till ett komp från YouTube och styra det med fotpedaler</td>
+<td><strong>Backing tracks</strong> (<a
+href="#77-backing-tracks">7.7</a>)</td>
+</tr>
+<tr>
+<td>Använda den från soffan eller hemifrån</td>
+<td>Den installerbara appen och fjärråtkomst (<a
+href="#3-öppna-appen">3</a>)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="din-rigg-och-ljudvägen">2. Din rigg och ljudvägen</h2>
+<h3 id="så-går-ljudet">2.1 Så går ljudet</h3>
+<p>Oavsett rigg använder ▶ Rig PiPedal på samma sätt som du redan spelar
+genom den: gitarren går in i ljudkortet, genom PiPedal och ut till din
+förstärkning. Appen lägger bara till en preset med ett capture i. Inget
+ljud går till mobilen eller till TONE3000.</p>
+<pre class="mermaid">
+flowchart LR
+  G["Gitarr"] ==> IN["Ljudkortets<br/>ingång"]
+  subgraph BOX["PiPedal-datorn"]
+    PP["PiPedal-preset: TONE3000 Play<br/>TooB File Player → pedaler → TooB Neural Amp Modeler → effekter → TooB Cab IR → TooB File Player (komp)"]
+    DL["t3k-downloader"]
+  end
+  IN ==> PP ==> OUT["Ljudkortets<br/>utgång"] ==> AMP["Din förstärkning<br/>gitarrförstärkare, slutsteg, FRFR eller hörlurar"]
+  PH["Mobil eller dator<br/>appen"] -.->|"▶ Rig"| DL
+  DL -.->|"laddar ner capturet"| T3K["TONE3000"]
+  DL -.->|"byter preset, laddar capturet"| PP
+</pre>
+<p>Tjocka pilar är ljud, streckade pilar är kommandon och
+nedladdningar.</p>
+<p>I PiPedals ljudinställningar väljer du ljudkortet, ingångskanalen
+gitarren sitter på och utgångskanalerna som matar din förstärkning. Led
+aldrig PiPedals utsignal tillbaka till en ingång som PiPedal lyssnar på,
+då blir det rundgång.</p>
+<h3 id="vanliga-uppkopplingar">2.2 Vanliga uppkopplingar</h3>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Din förstärkning</th>
+<th>Koppla ljudkortets utgång till</th>
+<th>Captures som passar</th>
+<th>Kabinett-IR i PiPedal</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gitarrförstärkare med FX-loop eller slutstegsingång</td>
+<td><strong>FX Return</strong> eller slutstegsingången, som går förbi
+förstärkarens eget försteg</td>
+<td><strong>Amp only</strong></td>
+<td>Ingen</td>
+</tr>
+<tr>
+<td>Gitarrförstärkare utan FX-loop</td>
+<td>Frontingången, på en ren inställning och med nedvriden utnivå.
+Förstärkarens försteg och tonkontroller färgar fortfarande ljudet</td>
+<td><strong>Amp only</strong>, eller <strong>Pedal</strong>-captures
+framför förstärkaren</td>
+<td>Ingen</td>
+</tr>
+<tr>
+<td>En förstärkare som också är ett USB-ljudkort</td>
+<td>Dess re-amp- eller USB-retur, som i exemplet nedan</td>
+<td><strong>Amp only</strong></td>
+<td>Ingen</td>
+</tr>
+<tr>
+<td>Fullregisterhögtalare (FRFR), PA, studiomonitorer eller
+hörlurar</td>
+<td>Högtalaren eller hörlurarna</td>
+<td><strong>Amp + Cab</strong></td>
+<td>Ingen, eller en efter ett amp only-capture</td>
+</tr>
+</tbody>
+</table>
+<p>Varför valet av captures skiljer sig förklaras i <a
+href="#6-kabinett-eller-inte">Kabinett eller inte</a>.</p>
+<h3 id="exempel-laney-irt-studio">2.3 Exempel: Laney IRT-Studio</h3>
+<p>I exempelriggen är ett Laney IRT-Studio-topp (Ironheart Studio) två
+saker på en gång: ett USB-ljudkort för PiPedal och rörförstärkaren som
+driver en Laney 1×12-kabinett. PiPedal körs på HP EliteDesk-minidatorn
+ovanpå förstärkaren och är ansluten via wifi, så att mobilappen når den
+från hela huset. En USB-MIDI-fotpedal på golvet, inkopplad i datorn,
+styr PiPedal via dess MIDI-bindningar.</p>
+<figure>
+<img src="images/rig-front.jpg"
+alt="Exempelriggen: PiPedals minidator på ett Laney IRT-Studio-topp och en 1×12-kabinett, med gitarren i frontingången och en USB-MIDI-fotpedal på golvet" />
+<figcaption aria-hidden="true">Exempelriggen: PiPedals minidator på ett
+Laney IRT-Studio-topp och en 1×12-kabinett, med gitarren i frontingången
+och en USB-MIDI-fotpedal på golvet</figcaption>
+</figure>
+<p>PiPedal får den rena gitarrsignalen över USB, kör den genom capturet
+och skickar tillbaka resultatet över USB. Förstärkarens <strong>Re-Amp
+Send</strong> ger ut det som spelas upp, och en kort patchkabel leder
+det till <strong>FX Return</strong>, rakt in i slutsteget. På
+baksidan:</p>
+<figure>
+<img src="images/rig-back.jpg"
+alt="IRT-Studions baksida: USB-kabeln i USB I/O, och den röd-vita patchkabeln från Re-Amp Send i USB-sektionen till Return i FX-loopsektionen" />
+<figcaption aria-hidden="true">IRT-Studions baksida: USB-kabeln i USB
+I/O, och den röd-vita patchkabeln från Re-Amp Send i USB-sektionen till
+Return i FX-loopsektionen</figcaption>
+</figure>
+<ul>
+<li><strong>USB I/O</strong> (den svarta USB-kabeln) kopplar
+förstärkaren till PiPedal-datorn. Förstärkaren syns i Linux som ett
+vanligt USB-ljudkort (en Texas Instruments PCM2900C), så den behöver
+ingen drivrutin.</li>
+<li><strong>Re-Amp Send</strong> i USB-sektionen är där den röd-vita
+patchkabeln börjar. Den ger ut det PiPedal spelar upp över USB.</li>
+<li><strong>Return</strong> i FX-loopsektionen är patchkabelns andra
+ände. En kontakt här kopplar bort förstärkarens eget försteg, så
+högtalaren spelar bara PiPedals utsignal.</li>
+<li><strong>Phones</strong> har en källomkopplare, <strong>USB /
+Amp</strong>, för tyst övning i hörlurar.</li>
+<li><strong>Loudspeaker</strong> går till kabinettet. XLR-utgången
+<strong>D.I.</strong> används inte i den här riggen.</li>
+</ul>
+<pre class="mermaid">
+flowchart LR
+  G["Gitarr"] ==> IN
+  subgraph IRT["Laney IRT-Studio"]
+    IN["Frontingång"] ==> RAW["USB-kanal 1<br/>ren DI"]
+    IN -.-> PRE["Försteg<br/>tystas av kontakten i FX Return"]
+    RS["Re-Amp Send"] ==>|"patchkabel"| FXR["FX Return<br/>FX-loopens omkopplare på −10 dBu"]
+    FXR ==> PA["Slutsteg"]
+  end
+  subgraph BOX["PiPedal-datorn (HP EliteDesk-minidator)"]
+    PP["PiPedal-preset<br/>TooB File Player → pedaler → TooB Neural Amp Modeler → effekter → TooB Cab IR (av) → TooB File Player (komp)"]
+    DL["t3k-downloader"]
+  end
+  RAW ==>|"USB"| PP
+  PP ==>|"USB-uppspelning"| RS
+  PA ==> CAB["Laney 1×12-kabinett"]
+  PH["Mobil eller dator<br/>appen"] -.->|"▶ Rig"| DL
+  DL -.->|"laddar ner capturet"| T3K["TONE3000"]
+  DL -.->|"laddar capturet"| PP
+</pre>
+<p><strong>Inställningar för exempelriggen:</strong></p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Var</th>
+<th>Inställning</th>
+<th>Varför</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PiPedals ljudinställningar</td>
+<td>Ljudenhet: Laneyns USB-krets (Burr-Brown,
+<code>hw:CODEC</code>)</td>
+<td>Den är ljudkortet.</td>
+</tr>
+<tr>
+<td>PiPedals ljudinställningar</td>
+<td>Ingång: <strong>bara kanal 1</strong> (Left)</td>
+<td>USB-kanal 1 är den rena, obehandlade gitarren. Kanal 2 (Right)
+innehåller förstärkarens eget bearbetade ljud, inklusive det som kommer
+in i FX Return, så lyssnar PiPedal på den tjuter riggen.</td>
+</tr>
+<tr>
+<td>PiPedals ljudinställningar</td>
+<td>Utgång: <strong>båda kanalerna</strong> (Left och Right)</td>
+<td>Re-Amp Send ger ut USB-uppspelningen, och med båda kanalerna spelar
+det ingen roll vilken sida den använder.</td>
+</tr>
+<tr>
+<td>PiPedals ljudinställningar</td>
+<td>Buffert: <strong>128 × 3</strong></td>
+<td>Mindre buffertar knastrade på den här datorn.</td>
+</tr>
+<tr>
+<td>IRT-Studio</td>
+<td>Re-Amp Send → <strong>FX Return</strong> med en patchkabel</td>
+<td>En kontakt i FX Return tystar Laneyns försteg, så du hör capturet
+genom slutsteget enbart.</td>
+</tr>
+<tr>
+<td>IRT-Studio</td>
+<td>FX-loopens omkopplare på <strong>−10 dBu</strong>, inte Bypass</td>
+<td>Bypass kopplar bort FX-loopen helt. −10 dBu ger den förstärkning som
+den instrumentnivå Re-Amp Send har behöver. Börja med låg volym.</td>
+</tr>
+<tr>
+<td>IRT-Studio</td>
+<td>Koppla aldrig Re-Amp Send till <strong>frontingången</strong></td>
+<td>Frontingången går till USB-kanal 1, så PiPedals utsignal skulle
+komma rakt tillbaka in: rundgång.</td>
+</tr>
+<tr>
+<td>IRT-Studio (valfritt)</td>
+<td>Phones-källa: <strong>USB</strong></td>
+<td>Hör PiPedals utsignal i hörlurar när du övar tyst.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Vad det betyder för valet av captures i
+exempelriggen:</strong></p>
+<ul>
+<li>Högtalarkabinetten är på riktigt, så <strong>amp
+only-captures</strong> är det naturliga valet, och PiPedal behöver ingen
+kabinett-IR.</li>
+<li>Captures av en hel förstärkare innehåller redan ett slutsteg, och
+via FX Return går de dessutom genom Laneyns slutsteg. Det färgar ljudet
+lite, vilket oftast går bra.</li>
+<li>Med gitarren i frontingången kan ett pedal-capture inte läggas före
+Laneyns eget försteg utan rundgång. Kedja det i PiPedal i stället: först
+ett pedal-capture, sedan ett förstärkar-capture (två Neural Amp
+Modeler-block).</li>
+</ul>
+<h2 id="öppna-appen">3. Öppna appen</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Från</th>
+<th>Adress</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hemnätet</td>
+<td><code>https://&lt;PiPedal-datorns namn&gt;.local:8095</code>, eller
+PiPedal-datorns IP-adress med <code>:8095</code>. I exemplet:
+<code>https://pipedal.local:8095</code></td>
+</tr>
+<tr>
+<td>Var som helst</td>
+<td>Din Cloudflare Tunnel-adress, om du har satt upp en (<a
+href="install-on-pipedal.md#6-optional-remote-access-with-cloudflare-tunnel">installationsguiden</a>)</td>
+</tr>
+<tr>
+<td>Mobilen</td>
+<td>Den installerade appen (<strong>T3K PiPedal</strong> på
+hemskärmen)</td>
+</tr>
+</tbody>
+</table>
+<p>På hemnätet varnar webbläsaren för det självsignerade certifikatet
+första gången; godkänn det en gång. Via tunneln kommer ingen varning,
+och det är också där appen kan installeras i mobilen: <strong>Installera
+app</strong> eller <strong>Lägg till på startskärmen</strong> i
+webbläsarens meny.</p>
+<p>Första gången loggar du in på TONE3000: appen visar en kod som du
+anger på tone3000.com från valfri mobil eller dator. Inloggningen sparas
+på PiPedal-datorn, så alla mobiler och datorer som öppnar appen är
+inloggade som du.</p>
+<p>För att få en ny version av appen i mobilen stänger du appen helt
+(svep bort den i appväxlaren) och öppnar den igen.</p>
+<h2 id="appen-i-korthet">4. Appen i korthet</h2>
+<figure>
+<img src="images/overview.png"
+alt="Appen visar Trending, NAM A2-toner" />
+<figcaption aria-hidden="true">Appen visar Trending, NAM
+A2-toner</figcaption>
+</figure>
+<p>I toppraden finns <strong>Browse TONE3000</strong> (TONE3000:s egen
+katalog, se <a href="#75-browse-tone3000">7.5</a>), <strong>Live
+rig</strong> (ingångsinställningar för webbläsarspelaren) och ditt
+TONE3000-konto. Under den finns flikarna:</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Flik</th>
+<th>Vad den visar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Play</td>
+<td>PiPedals preset TONE3000 Play som pedalbord: pedaler, förstärkare,
+effekter och kabinett, med sina rattar</td>
+</tr>
+<tr>
+<td>Trending, Latest</td>
+<td>Det som är populärt eller nytt på TONE3000</td>
+</tr>
+<tr>
+<td>Favorites, Downloaded, Created</td>
+<td>Dina egna listor på TONE3000</td>
+</tr>
+<tr>
+<td>Search</td>
+<td>Textsökning med filter, om du vill begränsad till en creator</td>
+</tr>
+<tr>
+<td>Curated amps</td>
+<td>ToneGrids handplockade förstärkar-captures, som lista eller hjul av
+förstärkarbilder (när ToneGrid är installerat)</td>
+</tr>
+<tr>
+<td>Library</td>
+<td>ToneGrids låtpresets (när ToneGrid är installerat); ▶ Rig laddar en
+låts rigg i Play</td>
+</tr>
+<tr>
+<td>Backing tracks</td>
+<td>Din samling komp från YouTube, spelade genom PiPedal tillsammans med
+gitarren</td>
+</tr>
+<tr>
+<td>Record</td>
+<td>Två gitarrspår inspelade över ett komp, var och ett genom sin egen
+förstärkare, med MIDI-fotpedaler</td>
+</tr>
+<tr>
+<td>Search by sound</td>
+<td>Captures som låter som ett riff eller din egen inspelning</td>
+</tr>
+<tr>
+<td>Creators</td>
+<td>TONE3000:s creators, med genvägar till deras toner</td>
+</tr>
+<tr>
+<td>On PiPedal</td>
+<td>Toner som installerats i PiPedal med den här appen</td>
+</tr>
+</tbody>
+</table>
+<p>Filtren under flikarna väljer <strong>NAM</strong> eller
+<strong>IR</strong>, NAM-arkitekturen (<strong>A2</strong> för PiPedal
+2.0 och senare, som låter bättre och använder mindre CPU, eller äldre
+<strong>A1</strong>) och typ av utrustning, till exempel <strong>Amp
+only</strong>. Tryck på en ton för att öppna den.</p>
+<h2 id="prova-ett-capture-i-riggen">5. Prova ett capture i riggen</h2>
+<p><strong>▶ Rig</strong> spelar ett capture genom PiPedal och din rigg
+innan du installerar något. Inget ljud skickas någonstans: capturet
+laddas ner till PiPedal, och gitarren stannar i riggen.</p>
+<h3 id="förhandsboarden">Förhandsboarden</h3>
+<p>PiPedal får en egen preset för det här, <strong>TONE3000
+Play</strong>: en TooB File Player för testklippen, pedaler,
+förstärkaren (en TooB Neural Amp Modeler), effekter, en TooB Cab IR och
+en andra TooB File Player för <a href="#77-backing-tracks">komp</a>. ▶
+Rig laddar capturet i förstärkaren, och <a
+href="#play-fliken">Play-fliken</a> visar och justerar hela riggen.
+Tidigare versioner av appen kallade preseten <strong>TONE3000
+Preview</strong>; den byter namn första gången.</p>
+<ol type="1">
+<li>När du trycker på ▶ Rig byter PiPedal från din nuvarande preset (i
+skärmbilderna <strong>Fender Clean</strong>) till TONE3000 Play. Appen
+skapar preseten i den aktuella banken första gången och reparerar den om
+ett block saknas eller ligger i fel ordning.</li>
+<li>Capturet laddas ner till en dold förhandsmapp och laddas in i Neural
+Amp Modeler.</li>
+<li><strong>Stop and return to …</strong> byter tillbaka PiPedal till
+din preset.</li>
+</ol>
+<p>Dina egna presets ändras aldrig. Har den aktuella preseten osparade
+ändringar ber appen dig spara dem i PiPedal först, eftersom de annars
+försvinner när preseten byts. Förhandsvisade captures installeras inte;
+de 20 senaste sparas, och <strong>Install</strong> behåller ett för
+gott.</p>
+<h3 id="gitarr-eller-testgitarr">Gitarr eller testgitarr</h3>
+<p><strong>Rig input</strong> väljer vad som spelas genom capturet:</p>
+<ul>
+<li><strong>Guitar:</strong> du spelar live. File Player släpper igenom
+gitarren direkt till capturet.</li>
+<li><strong>Sample:</strong> File Player spelar en av TONE3000:s
+DI-inspelningar genom capturet, så att du kan jämföra captures utan att
+ta upp gitarren. Gitarren mixas fortfarande in. Det finns 34 klipp: 28
+gitarr (Brit, Celestial, Cream, Decapitated, Fast Thrash, Fear, Groove
+Thrash, Hammer Lead, Harmonics, Honky, Hotrod, Jazz Hop, Jazz Trot,
+John, Lunar, Mayer, Metalcore, Pluck, Pop Punk, Power, Power Thrash,
+Progression, Raid, Rotary, Slide Lead, Smooth, Stroke och Tomb) och 6
+bas (Downtown, Drivin’, Frogger, Garden, Rollin’ och Smokin’).
+<strong>Brit - Guitar</strong> är förvalt.</li>
+</ul>
+<p>Valet sparas på varje mobil och dator. Sample-läget kräver ffmpeg och
+en PiPedal-inställning på PiPedal-datorn, se <a
+href="install-on-pipedal.md#5-pipedal-settings-for--rig-sample-tracks">installationsguiden</a>.</p>
+<h3 id="steg-för-steg">Steg för steg</h3>
+<ol type="1">
+<li>Öppna en ton och välj <strong>Guitar</strong> eller
+<strong>Sample</strong> under <strong>Rig input</strong>.</li>
+<li>Tryck på <strong>▶ Rig</strong> bredvid en modell. Toner med många
+modeller, som det här paketet med 28 modeller, har en knapp på varje
+modell.</li>
+<li>Med Sample trycker du på <strong>▶ Play sample</strong>; du kan byta
+klipp när som helst.</li>
+<li>Prova nästa modell med dess egen <strong>▶ Rig</strong>. PiPedal
+stannar i förhandsboarden.</li>
+<li>Tryck på <strong>Stop and return to …</strong> när du är klar, och
+<strong>Install</strong> för de modeller du gillade.</li>
+</ol>
+<figure>
+<img src="images/tone-detail.png"
+alt="Tonvyn med PiPedal-raden och ▶ Rig bredvid varje modell" />
+<figcaption aria-hidden="true">Tonvyn med PiPedal-raden och ▶ Rig
+bredvid varje modell</figcaption>
+</figure>
+<p>Medan ett capture spelar blir raden grön och visar vad som spelas,
+från vilken ton och i vilken preset. För amp only-captures påminner den
+om att en gitarrhögtalare är kabinettet:</p>
+<figure>
+<img src="images/rig-playing.png"
+alt="▶ Rig spelar Brit-klippet genom ett amp only-capture" />
+<figcaption aria-hidden="true">▶ Rig spelar Brit-klippet genom ett amp
+only-capture</figcaption>
+</figure>
+<p>Rattarna under är förhandsboardens Neural Amp Modeler, och de
+fungerar som i PiPedal: dra uppåt eller nedåt för att vrida (håll ner
+Skift för finare steg), eller tryck på värdet för att skriva in ett.</p>
+<ul>
+<li><strong>Input Gain</strong> styr hur hårt gitarren eller klippet
+driver capturet. Höj för mer distorsion, sänk om ett capture förvränger
+mer än det borde.</li>
+<li><strong>Output Gain</strong> jämnar ut nivån mellan starka och svaga
+captures, så att du jämför toner och inte volymer.</li>
+<li><strong>Noise Gate</strong> tystar brus mellan tonerna, vilket high
+gain-captures behöver. <strong>Off</strong> är minimum.</li>
+</ul>
+<p>PiPedal ändrar ljudet medan du drar, och inställningen sparas i
+förhandsboarden när du släpper, så den följer med till nästa capture du
+provar. Dina egna presets påverkas inte.</p>
+<h3 id="play-fliken">Play-fliken</h3>
+<p>Fliken <strong>Play</strong>, först i raden, visar preseten TONE3000
+Play som ett pedalbord, från vänster till höger:
+<strong>Guitar</strong>, pedalerna, förstärkaren, effekterna, kabinettet
+och <strong>Out</strong>. Det kan vara ingen, en eller så många pedaler
+och effekter som PiPedals CPU klarar; <strong>+ Pedal</strong> och
+<strong>+ Effect</strong> lägger till en. <strong>Open TONE3000
+Play</strong> byter PiPedal till preseten om den står på en annan.</p>
+<ul>
+<li><strong>Din gitarr</strong> börjar kedjan. Tryck på bilden för att
+byta till en bild av din egen gitarr (PNG, JPEG eller WebP); den sparas
+på PiPedal-datorn, så alla mobiler och datorer visar den.</li>
+<li><strong>Tryck på ett block</strong> för att öppna dess reglage under
+bordet. Det är pluginets egna reglage, ritade som i PiPedal: dra en ratt
+uppåt eller nedåt (håll ner Skift för finare steg), eller tryck på
+värdet för att skriva in ett. PiPedal ändrar ljudet medan du drar, och
+preseten sparas när du släpper.</li>
+<li><strong>Den röda lysdioden</strong> på ett block, eller reglaget i
+dess panel, slår på blocket eller kopplar förbi det.</li>
+<li><strong>Pedaler</strong> är ToneGrids NAM-captures av pedaler, som
+BLUES OD, 808 OD eller CLASSIC FUZZ, var och en i ett Neural Amp
+Modeler-block, eller TooB-effekter. En ToneGrid-pedal har en
+<strong>Capture</strong>-lista med sina inspelade inställningar.</li>
+<li><strong>Effekter</strong> efter förstärkaren är TooB-plugins som
+följer med PiPedal: CE-2 Chorus, BF-2 Flanger, Delay, Freeverb,
+Convolution Reverb och Tuner.</li>
+<li><strong>← och →</strong> flyttar en pedal eller effekt inom sin
+grupp, och <strong>Remove</strong> tar bort den.</li>
+<li><strong>Förstärkaren</strong> visar ToneGrids bild av den när den är
+en curated amp. <strong>Change amp</strong> öppnar Curated amps; ▶ Rig
+där, eller på vilken TONE3000-ton som helst, byter bara förstärkaren och
+behåller resten av riggen.</li>
+<li><strong>Kabinettet</strong> är en TooB Cab IR med en egen
+impulsrespons, vald bland ToneGrids kabinett-IR:er eller PiPedals
+CabIR-mapp. Det börjar avslaget, eftersom högtalaren i en
+gitarrförstärkare redan är kabinettet (<a
+href="#6-kabinett-eller-inte">6</a>). Slå på det för hörlurar eller en
+fullregisterhögtalare.</li>
+</ul>
+<p><strong>▶ Rig i Library</strong> laddar en ToneGrid-låtpresets hela
+rigg i TONE3000 Play och öppnar Play-fliken: dess NAM-pedaler,
+förstärkaren med presetens gain och volym, dess delay, chorus, flanger
+och reverb som TooB-effekter, och dess kabinett-IR. Det som saknar
+motsvarighet i PiPedal (kompressorer, EQ och ToneGrids egna algoritmiska
+pedaler), listas under raden som <strong>Not available in
+PiPedal</strong>. Kabinettet behåller sitt på- eller av-läge.</p>
+<p><strong>Save as preset…</strong> sparar riggen som en ny preset i
+PiPedals aktuella bank, efter den aktuella preseten, med egna kopior av
+capturen så att den fortsätter fungera när gamla förhandsvisningar
+rensas. Därefter är den en vanlig PiPedal-preset; TONE3000 Play förblir
+kladdblocket som ▶ Rig laddar in i.</p>
+<h3 id="testspela-i-webbläsaren">Testspela i webbläsaren</h3>
+<p>Tonvyn har också <strong>Test play</strong> med TONE3000:s
+NAM-spelare för webben, under PiPedal-raden. Den kör capturet i mobilen
+eller datorn och spelar genom dess högtalare eller hörlurar, med ett
+testklipp eller med gitarren via mobilens eller datorns eget ljudkort
+(<strong>Plug in and play</strong>, som ställs in under <strong>Live
+rig</strong>). Den är praktisk när du inte är vid riggen, men har mer
+fördröjning än ▶ Rig, och du hör enheten i stället för din rigg. Dess
+<strong>Cab IR</strong>-val påverkar bara webbläsarspelaren; välj
+<strong>None (real cab)</strong> när webbläsarspelaren matar en riktig
+gitarrkabinett.</p>
+<h2 id="kabinett-eller-inte">6. Kabinett eller inte</h2>
+<p>Ett capture är antingen av förstärkaren ensam, eller av förstärkaren
+och en mikad högtalarkabinett. TONE3000 kallar dem <strong>Amp
+only</strong> och <strong>Amp + Cab</strong> (tidigare “full rig”).
+Vilket som låter rätt beror på vad PiPedal matar:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Utgång</th>
+<th>Bäst lämpade captures</th>
+<th>Kabinett-IR i PiPedal</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gitarrförstärkare och högtalare, eller slutsteg och
+gitarrkabinett</td>
+<td><strong>Amp only</strong></td>
+<td>Ingen</td>
+</tr>
+<tr>
+<td>Fullregisterhögtalare (FRFR) som Spark 2, PA eller
+studiomonitorer</td>
+<td><strong>Amp + Cab</strong></td>
+<td>Ingen</td>
+</tr>
+<tr>
+<td>Fullregisterhögtalare eller hörlurar, med ett amp only-capture</td>
+<td>Amp only</td>
+<td>Ja, efter Neural Amp Modeler</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Genom en riktig gitarrkabinett ska kabinettet inte ingå i
+capturet.</strong> Gitarrhögtalaren är redan kabinettet. Ett Amp +
+Cab-capture innehåller också en kabinett och en mikrofon, så du hör två
+kabinetter: ljudet blir burkigt, mörkt och mellanregistertungt. Av samma
+skäl börjar kabinettet i Play-preseten avslaget, och ett IR-block efter
+Neural Amp Modeler i dina egna presets bör kopplas förbi.</p>
+<p>I exempelriggen driver Laneyns slutsteg en riktig kabinett, så där
+används <strong>Amp only</strong>-captures och ingen kabinett-IR. Genom
+en fullregisterhögtalare är det tvärtom: capturet eller en IR måste stå
+för kabinettet.</p>
+<p>Så hjälper appen till:</p>
+<ul>
+<li><strong>Amp only</strong> i utrustningsfiltret begränsar Trending,
+Search och Search by sound till amp only-captures. Search by sound
+kommer ihåg filtret på varje enhet.</li>
+<li>Varje resultat och ton visar sin typ som en etikett, <strong>Amp
+only</strong> eller <strong>Amp + Cab</strong>.</li>
+<li>Medan ▶ Rig spelar säger raden om capturet passar en rigg som slutar
+i en gitarrhögtalare, och varnar om den aktuella preseten har ett
+kabinett-IR-block efter Neural Amp Modeler.</li>
+</ul>
+<h2 id="hitta-toner">7. Hitta toner</h2>
+<h3 id="trending-latest-och-dina-listor">7.1 Trending, Latest och dina
+listor</h3>
+<p><strong>Trending</strong> och <strong>Latest</strong> visar det som
+är populärt och nytt på TONE3000. <strong>Favorites</strong>,
+<strong>Downloaded</strong> och <strong>Created</strong> är dina egna
+listor; de kan filtreras på typ och titel. <strong>☆ Favorite</strong> i
+en tons vy lägger till den i Favorites, och listan är densamma som på
+tone3000.com.</p>
+<h3 id="search">7.2 Search</h3>
+<figure>
+<img src="images/search.png"
+alt="Sökning på “plexi” bland amp only-captures i NAM A2" />
+<figcaption aria-hidden="true">Sökning på “plexi” bland amp
+only-captures i NAM A2</figcaption>
+</figure>
+<p>Skriv ett ord, till exempel en förstärkarmodell, och tryck på
+<strong>Search</strong>. Kombinera med filtren för format, arkitektur
+och typ, och sortera på bästa träff, nyast, mest nedladdad eller
+trending. TONE3000 begränsar hur ofta API:et får söka, så för längre
+bläddrande är <a href="#75-browse-tone3000">Browse TONE3000</a>
+bättre.</p>
+<h3 id="search-by-sound">7.3 Search by sound</h3>
+<figure>
+<img src="images/search-by-sound.png"
+alt="Search by sound med TONE3000:s resultat för Sweet Child O’ Mine-riffet" />
+<figcaption aria-hidden="true">Search by sound med TONE3000:s resultat
+för Sweet Child O’ Mine-riffet</figcaption>
+</figure>
+<p>Search by sound hittar captures som låter som en inspelning.
+TONE3000:s modell Tone2Vec lyssnar på tonen, inte på tonerna du spelar:
+förstärkare, kabinett och effekter i inspelningen räknas som en del av
+ljudet.</p>
+<ol type="1">
+<li>Välj ett av de sex riffen från TONE3000:s blogginlägg (Ain’t Talkin’
+‘bout Love, Sweet Child O’ Mine, Master of Puppets, Walk, Sultans of
+Swing, We Will Rock You), eller tryck på <strong>Upload a
+recording…</strong> och välj 2 till 60 sekunder gitarr eller bas ensam,
+som WAV eller MP3. Spelaren under riffen spelar det du sökte med.</li>
+<li>TONE3000 ger upp till 25 NAM A2-captures, närmast först. Siffran är
+likheten: 1 är identiskt. Som jämförelse säger TONE3000 att ett captures
+närmaste träff från en annan creator brukar ligga runt 0,88, och två
+slumpvisa captures runt 0,1.</li>
+<li>Begränsa resultaten med typen (<strong>Amp only</strong> för en rigg
+med gitarrhögtalare) och <strong>Popular tones only</strong>. När du
+ändrar ett filter söks det om direkt, utan att inspelningen laddas upp
+igen.</li>
+<li>Varje resultat har <strong>▶ Rig</strong>, <strong>Install</strong>
+(bara det capturet) och <strong>Details</strong> (hela tonen).</li>
+</ol>
+<p>För ett riff visar appen också vilken testgitarr TONE3000:s demo
+spelar resultaten genom, med <strong>Use it as the rig sample</strong>.
+Då spelar ▶ Rig resultaten genom samma DI-klipp som på TONE3000:s
+sida.</p>
+<p>TONE3000 sparar varje inspelning du laddar upp, så varje riff laddas
+bara upp en gång medan appen är öppen.</p>
+<h3 id="creators">7.4 Creators</h3>
+<figure>
+<img src="images/creators.png"
+alt="Creators sorterade på flest nedladdningar" />
+<figcaption aria-hidden="true">Creators sorterade på flest
+nedladdningar</figcaption>
+</figure>
+<p>Fliken <strong>Creators</strong> listar de som publicerar på
+TONE3000. Sök på användarnamn, eller sortera på flest toner,
+nedladdningar, favoriter eller modeller; siffran du sorterar på är
+markerad. <strong>Load more</strong> hämtar tio till.</p>
+<p>Varje creator har två knappar:</p>
+<ul>
+<li><strong>Tones</strong> öppnar Search med bara den creatorns toner.
+Filtren för format, arkitektur och typ gäller fortfarande, och du kan
+lägga till ett sökord eller byta sortering.</li>
+<li><strong>Search by sound</strong> begränsar Search by sound till den
+creatorns captures, till exempel för att hitta det capture från en
+creator du litar på som låter mest som ett riff.</li>
+</ul>
+<p>Begränsningen visas som etiketten <strong>Only <span class="citation"
+data-cites="användarnamn">@användarnamn</span></strong>, och
+<strong>✕</strong> tar bort den. <strong>More from this creator</strong>
+i en tons vy gör samma sak som Tones.</p>
+<figure>
+<img src="images/creator-tones.png"
+alt="Search begränsad till @amalgamaudio" />
+<figcaption aria-hidden="true">Search begränsad till <span
+class="citation"
+data-cites="amalgamaudio">@amalgamaudio</span></figcaption>
+</figure>
+<h3 id="browse-tone3000">7.5 Browse TONE3000</h3>
+<p><strong>Browse TONE3000</strong> öppnar TONE3000:s egen katalog i ett
+popupfönster, med deras fullständiga sökning, filter, creator-sidor och
+demospelare. Appen och TONE3000 samarbetar så här:</p>
+<pre class="mermaid">
+sequenceDiagram
+  participant A as Appen
+  participant T as tone3000.com (popup)
+  participant S as t3k-downloader på PiPedal
+  A->>T: Öppnar katalogen, filtrerad på NAM eller IR och A2 eller A1
+  Note over T: Logga in vid behov, bläddra, prova toner i TONE3000:s demospelare
+  T->>S: Du väljer en ton: TONE3000 skickar tillbaka dig till nedladdaren med tonens id
+  S-->>A: Popupen rapporterar tonen och stängs
+  A->>A: Tonen öppnas i appens tonvy
+  Note over A: ▶ Rig, Test play och Install fungerar som för alla andra toner
+</pre>
+<p>Popupen har egna knappar för bakåt, framåt och stäng. Stänger du den
+utan att välja en ton händer ingenting. I den installerade appen på en
+mobil kan TONE3000 öppnas i en separat webbläsarflik i stället för en
+popup; tonen öppnas ändå i appen när du väljer den, och annars växlar du
+tillbaka till appen.</p>
+<h3 id="curated-amps">7.6 Curated amps</h3>
+<p>Fliken <strong>Curated amps</strong> väljer förstärkare ur de 300
+captures som följer med <a
+href="https://www.tonegrid.net/">ToneGrid</a>, en gratis gitarrapp, i
+stället för från TONE3000. Den behöver ingen sökning på TONE3000 och går
+därför snabbt när du jämför förstärkare. Fliken visas bara när ToneGrid
+är installerat på PiPedal-datorn, och <strong>From ToneGrid</strong>
+bredvid <strong>List</strong> och <strong>Wheel</strong> visar dess
+version.</p>
+<ol type="1">
+<li>Välj kategori högst upp: <strong>Clean</strong>,
+<strong>Edge</strong>, <strong>Crunch</strong>, <strong>Lead</strong>
+eller <strong>High Gain</strong>.</li>
+<li>Listan visar varje förstärkare i kategorin en gång, med en liten
+bild och hur många captures den har. Tryck på en förstärkare för att
+öppna den.</li>
+<li>En öppen förstärkare visar sina captures, till exempel
+<strong>Crunch Classic</strong>, <strong>Crunch Light</strong> och
+<strong>Crunch Pushed</strong>. Staplarna visar varje captures
+gaininställning.</li>
+<li><strong>▶ Rig</strong> spelar ett capture genom PiPedal, med
+gitarren eller ett testspår, precis som i <a
+href="#5-prova-ett-capture-i-riggen">5</a>, och den gröna rutan ovanför
+listan har samma rattar för Input Gain, Output Gain och Noise Gate.
+Medan ett komp spelar byter ▶ Rig bara capture: kompet fortsätter och
+inget testspår startar.</li>
+</ol>
+<p><strong>Wheel</strong>, bredvid <strong>List</strong>, visar i
+stället förstärkarna som ett hjul med stora bilder: svep, scrolla med
+mushjulet, använd <strong>‹</strong> och <strong>›</strong> eller
+piltangenterna, eller tryck på en förstärkare. Förstärkaren i mitten är
+den valda.</p>
+<p>Medan ett capture härifrån spelas i PiPedal laddar en annan
+förstärkare som du öppnar (eller vrider fram på hjulet) samma
+inställning, och ett tryck på en annan inställning laddar den, så att du
+kan bläddra mellan förstärkare medan du spelar. <strong>Install all on
+PiPedal</strong> kopierar förstärkarens captures till
+<code>NeuralAmpModels/&lt;förstärkarens namn&gt;</code> så att du kan
+använda dem i egna presets.</p>
+<p>Appen läser dessa captures där ToneGrid installerade dem och har
+ingen egen kopia; bara capturet du spelar, och de du installerar,
+kopieras till PiPedals mappar. Hur du installerar ToneGrid står i <a
+href="install-on-pipedal.md#curated-amp-library">Install on
+PiPedal</a>.</p>
+<h3 id="backing-tracks">7.7 Backing tracks</h3>
+<p>Fliken <strong>Backing tracks</strong> spelar komp från YouTube genom
+PiPedal medan du spelar. Gitarren går genom Neural Amp Modeler, och
+kompet blandas in efter den, obehandlat, så att det når högtalaren som
+det spelades in.</p>
+<p><strong>Lägga till ett spår</strong></p>
+<ol type="1">
+<li>Klistra in en YouTube-länk under <strong>Add a backing
+track</strong>.</li>
+<li>Vill du bara använda en del av videon anger du
+<strong>Start</strong> och <strong>End</strong>, till exempel Start
+<code>1:35</code> för att hoppa över ett långt intro. Tider skrivs som
+<code>95</code>, <code>1:35</code> eller <code>1m35s</code>. En länk med
+en tid i, som <code>https://youtu.be/…?t=95</code>, fyller i Start. Tomt
+End spelar till videons slut.</li>
+<li>Tryck på <strong>Add</strong>. Spåret dyker upp i samlingen med sin
+YouTube-bild medan servern laddar ner ljudet (<strong>Downloading
+NN%</strong>) och klipper ut din del (<strong>Cutting…</strong>).</li>
+</ol>
+<p>Samlingen sparas på servern, så alla mobiler och datorer ser samma
+spår. Samma video kan läggas till flera gånger med olika delar, till
+exempel versen och solot. <strong>Edit</strong> ändrar titel, Start och
+End (spåret klipps om från den sparade nedladdningen),
+<strong>Retry</strong> försöker igen med en misslyckad nedladdning och
+<strong>Remove</strong> tar bort spåret.</p>
+<p><strong>Spela</strong></p>
+<ul>
+<li>Tryck på ett spårs bild för att spela det. PiPedal byter till
+preseten <strong>TONE3000 Play</strong>, som med ▶ Rig, och spåret
+spelar från sin Start.</li>
+<li>Capturet i Neural Amp Modeler ligger kvar. Raden
+<strong>Amp</strong> i spelaren visar vilket gitarren spelar genom, till
+exempel <strong>Marshall JCM800</strong> · Crunch Pushed, även när det
+laddades i PiPedals egna vyer, och <strong>bypassed</strong> när Neural
+Amp Modeler är avstängd. <strong>Change amp</strong> öppnar Curated
+amps: välj ett capture med ▶ Rig där så går appen tillbaka till kompet
+med den nya förstärkaren, medan spåret fortsätter spela. <strong>← Back
+to backing track</strong>, eller <strong>✓ Playing</strong> på capturet
+som redan är laddat, går tillbaka utan att byta. Tills du trycker ▶ Rig
+laddas inga förstärkare när du öppnar dem. ▶ Rig i en ton byter också
+förstärkare.</li>
+<li>Spelaren högst upp har en positionslist (dra i den för att hoppa),
+<strong>Restart</strong>, <strong>Play/Pause</strong> och
+<strong>Stop</strong> (tillbaka till början, pausat). På en dator spelar
+eller pausar mellanslag, R startar om och S stoppar.</li>
+<li><strong>Track</strong> och <strong>Guitar</strong> ställer nivån på
+kompet och gitarren i mixen; −40 dB är av. Precis som Neural Amp
+Modelers rattar sparas de i förhandsboarden när du släpper.</li>
+<li><strong>Stop and return to …</strong> i den gröna rutan byter
+tillbaka PiPedal till din egen preset.</li>
+</ul>
+<p>När PiPedal inte går att nå, till exempel när appen körs på en annan
+dator, spelas spåren i webbläsaren i stället, utan gitarren.</p>
+<p><strong>Gitarrteori</strong></p>
+<p>Kortet <strong>Guitar theory</strong> ovanför spåren visar skalor,
+ackordformer och treklanger på en gitarrhals i standardstämning, att
+spela med till spåret. Det är stängt från början; tryck på det för att
+öppna det. Knapparna överst växlar mellan fem vyer, och kortet kommer
+ihåg var du var på varje mobil och dator. Vyerna följer <a
+href="https://github.com/radzionc/guitar">radzionc/guitar</a>.
+Grundtonerna är blå; prickarna visar tonnamn om inte vyn säger något
+annat.</p>
+<ul>
+<li><strong>Notes:</strong> alla toner på lösa strängar och de första 15
+banden. Höjda toner (#) är ringar, så att stamtonerna syns tydligt.</li>
+<li><strong>Scales:</strong> välj <strong>Root note</strong> (grundton),
+<strong>Full scale</strong>, <strong>Pentatonic</strong> eller
+<strong>Blues</strong>, och <strong>Major</strong> (dur) eller
+<strong>Minor</strong> (moll).
+<ul>
+<li>Den första halsen visar hela skalan. Under rubriken finns en länk
+till parallellskalan med samma toner (till exempel E-moll- och
+G-dur-pentatonisk). Bluesskalan är mollpentatoniken plus blue note, som
+ritas lila-blå.</li>
+<li>Under den kommer skalans fem mönster, en hals för varje. I
+mollpentatoniken börjar mönster 1 på grundtonen. Durpentatoniken
+använder parallellmollens mönster, så G-durs mönster 1 är E-molls
+mönster 1 och börjar på E. Den fullständiga skalan och bluesskalan har
+också fem mönster.</li>
+<li><strong>Long form</strong> (bara pentatonik) byter mönstren mot fem
+former med tre toner per sträng, som börjar där mönstret med samma
+nummer börjar och glider uppåt genom nästa.</li>
+<li><strong>Show the full scale</strong> (pentatonik och blues) lägger
+till resten av dur- eller mollskalan som ringar: 2 och ♭6 i moll, 4 och
+7 i dur.</li>
+<li><strong>Intervals</strong> visar skalsteg (1, ♭3, 4, 5, ♭7 och så
+vidare) i stället för tonnamn.</li>
+<li>När titeln på spåret som spelas anger en tonart, som “Slow Blues in
+A” eller “Jam in E minor”, ställer <strong>Use the track’s key</strong>
+in den. En blues utan dur eller moll i titeln räknas som moll.</li>
+</ul></li>
+<li><strong>CAGED:</strong> <strong>Chords</strong> (ackord) eller
+<strong>Arpeggios</strong> (arpeggion), i <strong>Major</strong> eller
+<strong>Minor</strong>. <strong>All five forms</strong> visar de öppna
+C-, A-, G-, E- och D-formerna som alla ackord på halsen bygger på.
+Väljer du en av dem, till exempel <strong>C template</strong>, visas det
+ackordet sex gånger uppför halsen i stället: för C-dur öppet C, sedan C
+som barréackord i “A form”, “G form”, “E form”, “D form” och “C form”.
+Med <strong>Arpeggios</strong> visar samma sex lägen arpeggiot för varje
+form.</li>
+<li><strong>Triads:</strong> välj en durskala och en av dess sju
+treklanger (I, ii, iii, IV, V, vi, vii°). Skalans fem mönster visas med
+treklangens toner i blått. Siffrorna räknar skalsteg från treklangens
+grundton, så treklangen är 1, 3 och 5.</li>
+<li><strong>Songs:</strong> låtar att lära sig, ordnade efter
+gitarrteoriområde, från pentatonik i E-moll till septimackord. Tryck på
+ett område för att öppna det och bocka för låtarna du kan spela;
+bockarna sparas på den mobilen eller datorn. <strong>Show on the
+fretboard</strong> öppnar vyn som hör till.
+<ul>
+<li><strong>Find backing track</strong> bredvid en låt söker på YouTube
+från servern och visar de första träffarna, med <strong>Watch</strong>
+för att kolla en på YouTube först. Du kan ändra sökorden. <strong>Add
+and play</strong> lägger till videon bland dina backing tracks som en
+inklistrad länk och spelar den genom PiPedal, mixad med gitarren, så
+snart den är nedladdad.</li>
+<li>Sedan visar låten <strong>▶ Play</strong>, eller hur långt
+nedladdningen har kommit. <strong>Other versions</strong> söker igen;
+den du väljer ersätter den förra för låten, och den gamla ligger kvar i
+samlingen tills du tar bort den. Kopplingen mellan låt och spår sparas
+med samlingen, så alla mobiler och datorer ser den.</li>
+</ul></li>
+</ul>
+<p>På mobilen sveper du en hals i sidled för att se hela.</p>
+<p>Varje vy har en egen adress som du kan bokmärka eller skicka till
+någon. Öppnar du en kommer du direkt till vyn på fliken Backing
+tracks:</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Adressen slutar med</th>
+<th>Visar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>#/notes</code></td>
+<td>Alla toner</td>
+</tr>
+<tr>
+<td><code>#/scales/pentatonic/e/minor</code></td>
+<td>E-moll-pentatonisk. Typen är <code>full</code>,
+<code>pentatonic</code> eller <code>blues</code>; höjda toner skrivs
+<code>c-sharp</code></td>
+</tr>
+<tr>
+<td><code>#/caged/chords/major</code></td>
+<td>De fem durackordformerna; <code>arpeggios</code> och
+<code>minor</code> fungerar likadant</td>
+</tr>
+<tr>
+<td><code>#/caged/chords/major/c</code></td>
+<td>C-dur-mallen; sista delen är <code>c</code>, <code>a</code>,
+<code>g</code>, <code>e</code> eller <code>d</code></td>
+</tr>
+<tr>
+<td><code>#/triads/4/c</code></td>
+<td>IV-treklangen (F-dur) i C-dur; siffran är 1 till 7</td>
+</tr>
+<tr>
+<td><code>#/songs</code></td>
+<td>Låtlistan</td>
+</tr>
+</tbody>
+</table>
+<p><strong>MIDI-fotpedaler</strong></p>
+<p>Med en MIDI-kontroller ansluten till PiPedal kan du styra spåret från
+golvet. Öppna <strong>MIDI footswitches</strong>, tryck på
+<strong>Learn</strong> vid en funktion och tryck sedan på pedalen eller
+knappen inom 15 sekunder:</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Funktion</th>
+<th>Vad pedalen gör</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Play / Pause</td>
+<td>Startar, pausar och fortsätter spåret</td>
+</tr>
+<tr>
+<td>Back to start</td>
+<td>Hoppar till spårets Start och väntar där, pausat. Tryck på Play /
+Pause för att starta igen</td>
+</tr>
+<tr>
+<td>Pause</td>
+<td>Pausar bara, så två tryck startar aldrig spåret</td>
+</tr>
+</tbody>
+</table>
+<p>Både noter och control changes (CC) fungerar, på vilken MIDI-kanal
+som helst. En pedal gör en sak: lär du in den för en annan funktion
+flyttas den dit, och <strong>Clear</strong> tar bort den. Pedalerna
+sparas i förhandsboarden som vanliga MIDI-bindningar i PiPedal, så de
+fungerar så länge PiPedal är i den preseten, även med appen stängd.
+PiPedal måste ha kontrollern vald under <strong>Settings → MIDI
+Input</strong>.</p>
+<p>Nedladdningen kräver yt-dlp och ffmpeg på PiPedal-datorn; fliken
+visar hur du installerar dem om de saknas, och <a
+href="install-on-pipedal.md#backing-tracks">installationsguiden</a> har
+detaljerna. Ladda bara ner spår du har rätt att använda, för din egen
+övning.</p>
+<h3 id="record">7.8 Record</h3>
+<p>Fliken <strong>Record</strong> spelar in två gitarrstämmor över ett
+komp, som RECORD-sidan i ToneGrid, men byggd med PiPedals egna plugins.
+Varje gitarr spelas in <strong>torrt</strong>, direkt från ingången, och
+spelas upp genom en egen Neural Amp Modeler. Därför kan du byta
+förstärkare på en gitarr efter inspelningen, och du hör alltid
+förstärkaren du spelar genom.</p>
+<p>PiPedal får en egen preset för detta, <strong>TONE3000
+Record</strong>, som appen skapar i aktuell bank första gången:</p>
+<blockquote>
+<p>TooB Record Input → split (Gitarr 1: File Player → Neural Amp Modeler
+| Gitarr 2: File Player → Neural Amp Modeler) → File Player för
+kompet</p>
+</blockquote>
+<p>Din gitarr går in i den aktiva gitarrens spår, så du hör den genom
+den gitarrens förstärkare, mixad med det som redan är inspelat på båda
+gitarrerna och kompet. TooB Record Input spelar in den torra signalen
+under varje genomspelning. Dina egna presets ändras inte, och du kan
+lägga till block i inspelningspreseten, till exempel en kabinett-IR
+efter en förstärkare; appen behåller dem.</p>
+<p><strong>Kom igång</strong></p>
+<ol type="1">
+<li>Välj ett komp ur din <a href="#77-backing-tracks">samling</a> och
+tryck <strong>Start recording</strong>. Båda gitarrerna börjar tomma,
+med förstärkarna från din förra inspelning, eller det capture du senast
+spelade med ▶ Rig.</li>
+<li>Tryck <strong>Open in PiPedal</strong>. PiPedal byter till TONE3000
+Record. Har aktuell preset osparade ändringar, spara eller ladda om den
+i PiPedal först.</li>
+<li><strong>Done: back to …</strong> byter tillbaka PiPedal till
+preseten du hade. Inspelningen sparas; <strong>Open in PiPedal</strong>
+fortsätter den senare, även från en annan telefon eller dator.
+<strong>New recording…</strong> börjar om med ett annat komp; finns det
+tagningar säger den att de raderas, och <strong>Cancel</strong> behåller
+inspelningen.</li>
+</ol>
+<p><strong>De tre knapparna</strong></p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Knapp</th>
+<th>Tangent</th>
+<th>Fotpedal</th>
+<th>Vad den gör</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>▶ Play</strong> / <strong>■ Stop</strong></td>
+<td>Mellanslag</td>
+<td>Play / Stop</td>
+<td>Spelar kompet och båda gitarrerna från markören. Stop avslutar en
+pågående tagning och sparar den</td>
+</tr>
+<tr>
+<td><strong>⏺ Record</strong> / <strong>⏹ End take</strong></td>
+<td>R</td>
+<td>Record</td>
+<td>Stoppad: spelar från markören och spelar in den aktiva gitarren
+direkt. Spelar: punch in härifrån. Spelar in: avslutar tagningen och
+fortsätter spela</td>
+</tr>
+<tr>
+<td><strong>Guitar 1 / Guitar 2</strong></td>
+<td>G</td>
+<td>Guitar 1 / 2</td>
+<td>Aktiverar den andra gitarren: du spelar genom dess förstärkare och
+Record spelar in den. Under en tagning avslutas tagningen först</td>
+</tr>
+</tbody>
+</table>
+<p>Tidslinjen visar kompet och båda gitarrernas tagningar. Klicka eller
+dra i den för att flytta markören (orange) när det är stoppat;
+<strong>⏮</strong> eller Home-tangenten flyttar den till början. Under
+uppspelning är den vita linjen spelhuvudet, och ett rött block växer
+under tagningen som spelas in. En tagning ersätter det gitarren hade i
+den delen av låten; resten av spåret är som förut.</p>
+<p>Som standard går Stop tillbaka till markören, så Play upprepar det du
+just spelade in. Bocka ur det under <strong>Recording settings</strong>
+så stannar markören där du stoppade och Play fortsätter därifrån, som
+paus.</p>
+<p><strong>Gitarrer och mix</strong></p>
+<ul>
+<li>Varje gitarrad visar gitarrens förstärkare. <strong>Change
+amp</strong> öppnar Curated amps för den gitarren: ▶ Rig på ett capture
+laddar det i gitarrens förstärkare och går tillbaka till Record.
+Gitarrens torra spår är detsamma, så den nya förstärkaren spelar allt
+som redan är inspelat.</li>
+<li>Reglagen ställer varje gitarrs nivå och kompets nivå;
+<strong>M</strong> tystar en gitarr.</li>
+<li><strong>🗑</strong> längst till höger i en gitarrs fält i tidslinjen
+raderar allt som är inspelat på den gitarren, efter en fråga.
+<strong>Undo</strong> ångrar gitarrens senaste tagning eller radering;
+tryck igen så görs den om.</li>
+<li>En ny tagning ersätter bara den del du spelade in över; resten av
+gitarrens spår ligger kvar.</li>
+<li><strong>Dry track</strong> laddar ner gitarrens torra spår som
+FLAC-fil, lika långt som kompet, för att re-ampa eller mixa någon
+annanstans.</li>
+<li>Rattarna nedanför är den aktiva gitarrens Neural Amp Modeler, som i
+<a href="#5-prova-ett-capture-i-riggen">5</a>.</li>
+</ul>
+<p><strong>Fotpedaler</strong></p>
+<p>För att spela in med händerna på gitarren, koppla en MIDI-kontroller
+som M-VAVE Chocolate till PiPedal och välj den under <strong>Settings →
+MIDI Input</strong> i PiPedal. Öppna sedan <strong>MIDI
+footswitches</strong> på Record-fliken, tryck <strong>Learn</strong> vid
+Play / Stop, Record eller Guitar 1 / 2, och trampa på pedalen inom 15
+sekunder. Appen skiljer en momentan pedal, som skickar ett värde när den
+trycks ner och 0 när den släpps, från en låsande, och reagerar en gång
+per tryck. Noter och control changes (CC) fungerar, på vilken kanal som
+helst; Program Change gör det inte.</p>
+<p>Appen lyssnar själv på PiPedals MIDI-ingång, så pedalerna fungerar så
+länge PiPedal är på TONE3000 Record, även med appen stängd. I andra
+presets gör de ingenting här.</p>
+<p><strong>Timing</strong></p>
+<p>Ljudet tar några millisekunder genom ljudkortet och PiPedals
+buffertar, så en tagning flyttas med fördröjningen fram och tillbaka för
+att hamna i takt med det du hörde. Appen räknar ut den från PiPedals
+ljudinställningar (12 ms vid 48 kHz med 3 buffertar à 128 samples). Om
+dina tagningar spelas upp lite sent eller tidigt mot kompet, ställ
+<strong>Latency compensation</strong> under <strong>Recording
+settings</strong>: höj om de är sena, sänk om de är tidiga.</p>
+<h2 id="installera-captures">8. Installera captures</h2>
+<p>I en tons vy kryssar du i de modeller du vill ha (alla är ikryssade
+från början; <strong>Select none</strong> avmarkerar dem, och
+<strong>A2</strong> och <strong>A1</strong> byter arkitektur) och
+trycker på <strong>Install N models to PiPedal</strong>. Enskilda
+resultat i Search by sound har en egen <strong>Install</strong>.</p>
+<ul>
+<li>Nedladdningarna körs i bakgrunden; panelen i nedre högra hörnet
+visar förloppet.</li>
+<li>NAM-captures installeras i PiPedals mapp
+<code>NeuralAmpModels/&lt;tonens namn&gt;/</code> och IR:er i
+<code>CabIR/&lt;tonens namn&gt;/</code>, med samma mappnamn, infokort
+och bild som PiPedals inbyggda TONE3000-nedladdare använder.</li>
+<li>I PiPedal laddar du capturet i TooB Neural Amp Modelers
+filbläddrare, i vilken preset som helst, och sparar preseten.</li>
+</ul>
+<figure>
+<img src="images/installed.png"
+alt="On PiPedal: toner installerade med den här appen" />
+<figcaption aria-hidden="true">On PiPedal: toner installerade med den
+här appen</figcaption>
+</figure>
+<p>Fliken <strong>On PiPedal</strong> listar tonerna som installerats
+med den här appen, för valt format, med antalet filer. Öppna en ton
+härifrån för att prova andra modeller med ▶ Rig eller installera fler.
+Toner du tar bort i PiPedals filbläddrare försvinner från listan.</p>
+<h2 id="tips-och-felsökning">9. Tips och felsökning</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Gör så här</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>▶ Rig säger att preseten har osparade ändringar</td>
+<td>Spara preseten i PiPedal, eller ladda om den för att slänga
+ändringarna, och tryck på ▶ Rig igen.</td>
+</tr>
+<tr>
+<td>Raden säger att PiPedal inte går att nå</td>
+<td>PiPedals tjänst körs inte, eller appen körs på en annan dator än
+PiPedal.</td>
+</tr>
+<tr>
+<td>Inget ljud med ▶ Rig</td>
+<td>Kontrollera PiPedals ljudenhet och kanaler, kabeln till din
+förstärkning och volymen. I exempelriggen: patchkabeln från Re-Amp Send
+till FX Return, FX-loopens omkopplare på −10 dBu och PiPedals utgång på
+båda kanalerna.</td>
+</tr>
+<tr>
+<td>Tjut eller rundgång</td>
+<td>PiPedals utsignal når en ingång som PiPedal lyssnar på. I
+exempelriggen: Re-Amp Send i frontingången, eller att PiPedal läser
+ingångskanal 2.</td>
+</tr>
+<tr>
+<td>Burkigt eller mörkt ljud genom en gitarrförstärkare</td>
+<td>Capturet innehåller en kabinett, eller ett kabinett-IR-block är
+aktivt efter Neural Amp Modeler. Använd Amp only-captures och koppla
+förbi IR:en.</td>
+</tr>
+<tr>
+<td>Tunt, fräsigt ljud genom fullregisterhögtalare eller hörlurar</td>
+<td>Ett amp only-capture utan kabinett. Använd ett Amp + Cab-capture,
+eller lägg till en kabinett-IR efter Neural Amp Modeler.</td>
+</tr>
+<tr>
+<td>Sample spelar inte</td>
+<td>Installera ffmpeg och ställ in PiPedal enligt <a
+href="install-on-pipedal.md#5-pipedal-settings-for--rig-sample-tracks">installationsguiden</a>.</td>
+</tr>
+<tr>
+<td>Tagningar i Record spelas upp sent eller tidigt</td>
+<td>Ställ <strong>Latency compensation</strong> under <strong>Recording
+settings</strong> på Record-fliken: högre om sena, lägre om tidiga.</td>
+</tr>
+<tr>
+<td>Fotpedalerna i Record gör ingenting</td>
+<td>PiPedal måste vara på TONE3000 Record och ha kontrollern vald under
+<strong>Settings → MIDI Input</strong>. Pedalen måste skicka CC eller
+noter.</td>
+</tr>
+<tr>
+<td>Appen visar en gammal version</td>
+<td>Stäng appen helt och öppna den igen.</td>
+</tr>
+<tr>
+<td>Appen går inte att nå hemma</td>
+<td>Kontrollera att PiPedal-datorn är ansluten till nätverket. Äldre
+wifi-kort ser inte alltid alla 5 GHz-kanaler: exemplets Broadcom-kort
+hittar bara nät på kanal 36 till 48, så låt routerns 2,4 GHz-nät vara
+på, eller lås 5 GHz-kanalen i stället för Auto.</td>
+</tr>
+</tbody>
+</table>
+<p>Mer felsökning finns i <a
+href="install-on-pipedal.md#troubleshooting">installationsguiden</a> (på
+engelska).</p>
+</main>
+<div class="footer">T3K-pipedal-downloader — bruksanvisning</div>
+<script src="mermaid.min.js"></script>
+<script>
+  mermaid.initialize({ startOnLoad: true, theme: 'dark', securityLevel: 'loose' });
+</script>
+</body>
+</html>
