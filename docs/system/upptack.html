@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Upptäck riggen — amps, pedaler, effekter</title>
+    <link rel="stylesheet" href="system.css" />
+    <link rel="stylesheet" href="system-interactive.css" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="app" href="/">← T3K-appen</a>
+      <nav class="pages" aria-label="Systemdokumentation">
+        <a href="index.html">Översikt</a>
+        <a href="signal.html">Följ signalen</a>
+        <a href="upptack.html" aria-current="page">Upptäck</a>
+        <a href="funktioner.html">Funktioner</a>
+        <a href="live.html">Live</a>
+        <a href="faq.html">Frågor</a>
+        <a href="arkitektur.html">Arkitektur</a>
+        <a href="ljudvagar.html">Ljudvägar</a>
+        <a href="play.html">Play-kedjan</a>
+        <a href="library.html">Library</a>
+        <a href="tone3000.html">TONE3000</a>
+        <a href="backing.html">Backing tracks</a>
+        <a href="record.html">Record</a>
+        <a href="plugins.html">LV2-plugins</a>
+        <a href="manual.sv.html">Bruksanvisning</a>
+        <a href="manual.en.html">Manual (EN)</a>
+        <a href="systembeskrivning.pdf">System PDF</a>
+      </nav>
+    </header>
+    <main class="wrap">
+      <div class="page-hero">
+        <h1>Byggstenar som växer</h1>
+        <p class="lead">
+          PiPedal kör LV2 och NAM på datorn. T3K-appen hjälper dig hitta, prova och installera captures — men taket är inte
+          fixt: fler förstärkare och pedaler kommer från TONE3000, ToneGrid och egna LV2-installationer.
+        </p>
+      </div>
+
+      <div class="stat-row">
+        <div class="stat-box">
+          <div class="num">∞</div>
+          <div class="label">NAM från TONE3000 <span class="badge badge-grow">växer</span></div>
+        </div>
+        <div class="stat-box">
+          <div class="num">~300</div>
+          <div class="label">Curated amps (ToneGrid)</div>
+        </div>
+        <div class="stat-box">
+          <div class="num">34</div>
+          <div class="label">DI-samples för ▶ Rig</div>
+        </div>
+        <div class="stat-box">
+          <div class="num">LV2</div>
+          <div class="label">Allt PiPedal laddar <span class="badge badge-now">idag</span></div>
+        </div>
+      </div>
+
+      <p>
+        Exakta antal <em>pedaler</em> beror på vad som är installerat på din maskin: TooB, Calf, andra apt-paket och alla NAM du
+        lagt till. Play-fliken visar det som faktiskt går att lägga i kedjan just nu.
+      </p>
+
+      <div class="chip-row" aria-label="Kategorier">
+        <span class="chip"><strong>NAM amp</strong> — förstärkare</span>
+        <span class="chip"><strong>NAM pedal</strong> — captures före amp</span>
+        <span class="chip"><strong>Cab IR</strong> — högtalarsim</span>
+        <span class="chip"><strong>Dynamics</strong> — kompressor, gate</span>
+        <span class="chip"><strong>Drive</strong> — OD, dist LV2/NAM</span>
+        <span class="chip"><strong>Mod / delay / reverb</strong> — post-kedja</span>
+        <span class="chip"><strong>Library</strong> — hela ToneGrid-rack</span>
+      </div>
+
+      <h2>Närmare verkligheten än en fast siffra</h2>
+      <p>
+        Inspirationssidor för hårdvarupedaler räknar ofta “53 effekter”. Hos dig är bilden dynamisk: installera
+        <code>calf-plugins</code>, lägg till ToneGrid, ladda ner ett nytt pack på TONE3000 — och Play-väljaren fylls på. Vi
+        listar <em>typer</em> och <em>källor</em> i stället för att lova ett fast totalantal.
+      </p>
+
+      <div class="effect-section">
+        <h3>Källor du kan fylla på från idag <span class="badge badge-now">finns</span></h3>
+        <div class="effect-grid">
+          <div class="effect-tile">
+            <span class="cat">Amp</span>
+            <div class="name">TONE3000 NAM</div>
+            <div class="src">Browse, Search, Creators, ▶ Rig, Install</div>
+          </div>
+          <div class="effect-tile">
+            <span class="cat">Amp</span>
+            <div class="name">Curated amps</div>
+            <div class="src">ToneGrid factory, fem gain-stilar</div>
+          </div>
+          <div class="effect-tile">
+            <span class="cat">Hel rigg</span>
+            <div class="name">Library / ToneBank</div>
+            <div class="src">Klassiska artistljud → Play</div>
+          </div>
+          <div class="effect-tile">
+            <span class="cat">Pedal</span>
+            <div class="name">NAM pedals</div>
+            <div class="src">ToneGrid PLAY/Pedals, TONE3000</div>
+          </div>
+          <div class="effect-tile">
+            <span class="cat">Cab</span>
+            <div class="name">IR-banker</div>
+            <div class="src">TooB Cab IR, ToneGrid, TONE3000 IR</div>
+          </div>
+          <div class="effect-tile">
+            <span class="cat">LV2</span>
+            <div class="name">Studie &amp; klassiker</div>
+            <div class="src">PiPedal-bundna + apt (t.ex. Calf)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="effect-section">
+        <h3>På väg in i appen <span class="badge badge-soon">planeras / utökas</span></h3>
+        <p class="lead" style="font-size: 0.95rem">
+          Några idéer från produktinspiration — inte allt är byggt än, men riggen på PiPedal kan redan ta emot fler block när
+          pluginen finns.
+        </p>
+        <div class="effect-grid">
+          <div class="effect-tile">
+            <span class="cat">Editor</span>
+            <div class="name">Fullskärms Play</div>
+            <div class="src">Större yta för långa kedjor i webbläsaren</div>
+          </div>
+          <div class="effect-tile">
+            <span class="cat">Delning</span>
+            <div class="name">Preset med capture inbakad</div>
+            <div class="src">En fil — hela ljudet (PiPedal + export)</div>
+          </div>
+          <div class="effect-tile">
+            <span class="cat">MIDI</span>
+            <div class="name">Kopplingar i appen</div>
+            <div class="src">Fotpedal-setup utan att lämna T3K</div>
+          </div>
+          <div class="effect-tile">
+            <span class="cat">Live</span>
+            <div class="name">Scener i fyra färger</div>
+            <div class="src">Snabbare byte från telefonen</div>
+          </div>
+        </div>
+      </div>
+
+      <h2>Närmare det riktiga förstärkarsvaret</h2>
+      <p>
+        NAM-captures är inspelade beteenden: plocka mjukt och amp-blocket rensar som originalet. Cab IR lägger till högtalare och
+        mik — viktigt för FRFR, valfritt när du redan har ett fysiskt kabinett. Distorsion sker i LV2 eller NAM med den
+        upplösning PiPedal kör; fler effekter betyder oftast att du lägger till LV2, inte att du byter hårdvara.
+      </p>
+
+      <p><a href="signal.html">Följ signalen steg för steg →</a> · <a href="plugins.html">LV2 och plugin-källor →</a></p>
+      <div class="footer">T3K × PiPedal — upptäck</div>
+    </main>
+  </body>
+</html>

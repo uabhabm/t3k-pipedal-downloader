@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Följ signalen — T3K × PiPedal</title>
+    <link rel="stylesheet" href="system.css" />
+    <link rel="stylesheet" href="system-interactive.css" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="app" href="/">← T3K-appen</a>
+      <nav class="pages" aria-label="Systemdokumentation">
+        <a href="index.html">Översikt</a>
+        <a href="signal.html" aria-current="page">Följ signalen</a>
+        <a href="upptack.html">Upptäck</a>
+        <a href="funktioner.html">Funktioner</a>
+        <a href="live.html">Live</a>
+        <a href="faq.html">Frågor</a>
+        <a href="arkitektur.html">Arkitektur</a>
+        <a href="ljudvagar.html">Ljudvägar</a>
+        <a href="play.html">Play-kedjan</a>
+        <a href="library.html">Library</a>
+        <a href="tone3000.html">TONE3000</a>
+        <a href="backing.html">Backing tracks</a>
+        <a href="record.html">Record</a>
+        <a href="plugins.html">LV2-plugins</a>
+        <a href="manual.sv.html">Bruksanvisning</a>
+        <a href="manual.en.html">Manual (EN)</a>
+        <a href="systembeskrivning.pdf">System PDF</a>
+      </nav>
+    </header>
+    <main class="wrap" data-signal-tour>
+      <div class="page-hero" aria-labelledby="signal-title">
+        <h1 id="signal-title">Följ signalen</h1>
+        <p class="lead">
+          Vägen ljudet tar från gitarr till högtalare i presetet <strong>TONE3000 Play</strong>. Tryck på ett steg — eller starta
+          rundturen. Teknisk detalj finns i <a href="play.html">Play-kedjan</a> och <a href="ljudvagar.html">Ljudvägar</a>.
+        </p>
+      </div>
+
+      <div class="signal-strip" role="tablist" aria-label="Signalkedja">
+        <button type="button" role="tab" data-stage="input" aria-selected="true">
+          <span class="stage-name">Ingång</span>
+          <span class="stage-hint">Gitarr, nivå, sample</span>
+        </button>
+        <button type="button" role="tab" data-stage="pre">
+          <span class="stage-name">Före amp</span>
+          <span class="stage-hint">Pedaler och LV2</span>
+        </button>
+        <button type="button" role="tab" data-stage="amp">
+          <span class="stage-name">Amp</span>
+          <span class="stage-hint">NAM-capture</span>
+        </button>
+        <button type="button" role="tab" data-stage="post">
+          <span class="stage-name">Efter amp</span>
+          <span class="stage-hint">Delay, reverb, mod</span>
+        </button>
+        <button type="button" role="tab" data-stage="output">
+          <span class="stage-name">Utgång</span>
+          <span class="stage-hint">Cab, backing, ut</span>
+        </button>
+      </div>
+
+      <div class="signal-layout">
+        <div class="signal-panel" aria-live="polite">
+          <h2>Ingång</h2>
+          <p>
+            Gitarren eller en DI-clip via ljudkortet. ▶ Rig kan använda <strong>Sample</strong> (34 DI-spår) eller live
+            <strong>Guitar</strong>. Om stegen inte reagerar när du klickar: ladda om sidan eller kontrollera att
+            <code>signal-tour.js</code> finns bredvid den här filen på servern.
+          </p>
+        </div>
+        <figure class="wave-viz">
+          <svg viewBox="0 0 240 72" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path
+              d="M0,36 Q40,34 80,36 T160,36 T240,36"
+              fill="none"
+              stroke="#e8a84a"
+              stroke-width="2.5"
+              stroke-linecap="round"
+            />
+          </svg>
+          <figcaption>Signalen efter valt steg</figcaption>
+        </figure>
+      </div>
+
+      <div class="tour-controls">
+        <button type="button" class="primary" data-tour="toggle">Starta rundtur</button>
+        <a href="upptack.html">Se vad som finns i riggen →</a>
+      </div>
+
+      <div class="footer">T3K × PiPedal — interaktiv översikt</div>
+    </main>
+    <script src="signal-tour.js"></script>
+  </body>
+</html>

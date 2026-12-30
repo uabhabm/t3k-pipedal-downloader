@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Live — spela på scenen</title>
+    <link rel="stylesheet" href="system.css" />
+    <link rel="stylesheet" href="system-interactive.css" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="app" href="/">← T3K-appen</a>
+      <nav class="pages" aria-label="Systemdokumentation">
+        <a href="index.html">Översikt</a>
+        <a href="signal.html">Följ signalen</a>
+        <a href="upptack.html">Upptäck</a>
+        <a href="funktioner.html">Funktioner</a>
+        <a href="live.html" aria-current="page">Live</a>
+        <a href="faq.html">Frågor</a>
+        <a href="arkitektur.html">Arkitektur</a>
+        <a href="ljudvagar.html">Ljudvägar</a>
+        <a href="play.html">Play-kedjan</a>
+        <a href="library.html">Library</a>
+        <a href="tone3000.html">TONE3000</a>
+        <a href="backing.html">Backing tracks</a>
+        <a href="record.html">Record</a>
+        <a href="plugins.html">LV2-plugins</a>
+        <a href="manual.sv.html">Bruksanvisning</a>
+        <a href="manual.en.html">Manual (EN)</a>
+        <a href="systembeskrivning.pdf">System PDF</a>
+      </nav>
+    </header>
+    <main class="wrap">
+      <div class="page-hero">
+        <h1>Gjord för att spela live</h1>
+        <p class="lead">
+          T3K-appen är kontrollpanelen på avstånd; PiPedal och fotpedalen gör jobbet under fötterna. Här är hur det hänger ihop —
+          plus funktioner vi uttryckligen vill lyfta fram framöver.
+        </p>
+      </div>
+
+      <section class="live-block">
+        <h2>Flera ljud per preset <span class="badge badge-now">PiPedal</span></h2>
+        <p>
+          PiPedal-presets har <strong>scener</strong> med samma kedja men olika knob-lägen — clean, crunch, lead, ambient. Byt
+          scen med fotpedal eller PiPedals UI. T3K-appen kan ladda captures och tweaka Play innan giget.
+        </p>
+      </section>
+
+      <section class="live-block">
+        <h2>Fotswitchar på ditt sätt <span class="badge badge-now">PiPedal</span></h2>
+        <p>
+          MIDI- och USB-fotpedaler mappas i PiPedal: bank, scen, tap tempo, tuner. Appen behöver inte sitta i vägen när du spelar
+          — bara när du väljer ny amp från TONE3000 i pausen.
+        </p>
+      </section>
+
+      <section class="live-block">
+        <h2>Tap tempo &amp; delay <span class="badge badge-now">PiPedal</span></h2>
+        <p>
+          TooB Delay i post-kedjan följer PiPedals tempo om du ställt in det. Samma websocket som VU-mätarna håller Play-vyn
+          uppdaterad när du ändrar block.
+        </p>
+      </section>
+
+      <section class="live-block">
+        <h2>Stäm om utan omväxling <span class="badge badge-grow">beroende på kedja</span></h2>
+        <p>
+          Med pitch-shift eller dedikerade LV2 i kedjan kan du simulera drop tuning. En dedikerad “retune”-vy i appen som i
+          hårdvaru-inspirationen är <span class="badge badge-soon">planeras</span> — idag gör du det via PiPedal-block eller
+          capo.
+        </p>
+      </section>
+
+      <section class="live-block">
+        <h2>MIDI över USB och Bluetooth <span class="badge badge-soon">planeras i app</span></h2>
+        <p>
+          DAW-styrning och “pair a controller”-flöden från inspirationssidor passar PiPedal bra; konfiguration sker i dag i
+          PiPedal Settings. Vi vill göra det synligt även från dokumentationen här när vi kopplar läsning till PiPedals
+          anslutnings-API.
+        </p>
+      </section>
+
+      <p><a href="signal.html">Signalkedjan →</a> · <a href="faq.html">Vanliga frågor →</a></p>
+      <div class="footer">T3K × PiPedal — live</div>
+    </main>
+  </body>
+</html>

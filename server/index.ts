@@ -26,7 +26,7 @@ import { MAX_GUITAR_IMAGE_BYTES, PlayRig } from './play.js';
 import { ToneGridGear } from './tonegridGear.js';
 import { ToneImages } from './toneImages.js';
 import { startPipedalProxy } from './pipedalProxy.js';
-import { resolveSystemDocsDir } from './systemDocs.js';
+import { listSystemDocsDirs } from './systemDocs.js';
 import { PluginImages } from './pluginImages.js';
 import { RECORD_MIDI_ACTIONS, Recorder, type GuitarIndex, type MixTarget } from './recorder.js';
 import { NotSignedInError, T3kClient, T3kError } from './t3kClient.js';
@@ -739,18 +739,29 @@ app.use('/api', (_req, res) => {
 // ---- System documentation (HTML / markdown / PDF under /etc on Pi) ---------
 
 const webDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'web');
-const systemDocsDir = resolveSystemDocsDir(webDir);
-if (systemDocsDir) {
-  app.use(
-    '/docs/system',
-    express.static(systemDocsDir, {
-      index: 'index.html',
-      maxAge: '1h',
-      setHeaders(res, filePath) {
-        if (filePath.endsWith('.pdf')) res.setHeader('Content-Type', 'application/pdf');
-      },
-    }),
-  );
+const systemDocsDirs = listSystemDocsDirs(webDir);
+if (systemDocsDirs.length > 0) {
+  app.use('/docs/system', (req: Request, res: Response, next: NextFunction) => {
+    const rel = req.path === '/' || req.path === '' ? 'index.html' : req.path.replace(/^\//, '');
+    if (rel.includes('..') || rel.includes('\0')) {
+      res.status(400).end();
+      return;
+    }
+    for (const dir of systemDocsDirs) {
+      const file = path.join(dir, rel);
+      try {
+        if (fs.existsSync(file) && fs.statSync(file).isFile()) {
+          if (file.endsWith('.pdf')) res.setHeader('Content-Type', 'application/pdf');
+          res.setHeader('Cache-Control', 'public, max-age=3600');
+          res.sendFile(file);
+          return;
+        }
+      } catch {
+        // try next dir
+      }
+    }
+    next();
+  });
 }
 
 // ---- Web UI ---------------------------------------------------------------
