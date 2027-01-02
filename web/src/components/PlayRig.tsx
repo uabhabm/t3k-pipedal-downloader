@@ -363,9 +363,21 @@ export function PlayRig({ visible, onChangeAmp, onChangeCabinet, onOpenLibrary }
               addButton('post'),
               <VuMeter key="meter-out" id="out" label="OUT" feed={meters} />,
               ...byRole('cab').map(card),
+              ...(listen.state
+                ? [
+                    <div key="listen-out" className="play-listen-out" role="img" aria-label="Playing in this browser" title="Listening here: the rig plays in this browser">
+                      <svg className="play-listen-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
+                        <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" />
+                      </svg>
+                      <span className="play-listen-arrow" aria-hidden="true" />
+                    </div>,
+                  ]
+                : []),
             ].flatMap((node, i) => {
-              // The wire passes straight through the add buttons and the meters; its arrow points only at blocks.
-              const through = String(node.key).startsWith('add-') || String(node.key).startsWith('meter-');
+              // The wire passes straight through the add buttons, the meters and the turn up to Listen here; its arrow
+              // points only at blocks.
+              const through = ['add-', 'meter-', 'listen-'].some((prefix) => String(node.key).startsWith(prefix));
               return i === 0 ? [node] : [<span key={`wire${i}`} className={`play-wire ${through ? 'through' : ''}`} aria-hidden="true" />, node];
             })}
           </div>

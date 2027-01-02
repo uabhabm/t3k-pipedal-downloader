@@ -2638,6 +2638,49 @@ code.block {
 .play-wire.through::after {
   content: none;
 }
+/* Listen here: after the last block the wire turns up, its arrow pointing at the headphones. */
+.play-listen-out {
+  position: relative;
+  flex: 0 0 40px;
+}
+.play-listen-out::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  width: calc(50% + 1px);
+  top: calc(var(--wire-y) - 1px);
+  height: 2px;
+  background: var(--wire);
+}
+.play-listen-out::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 1px);
+  width: 2px;
+  top: 34px;
+  height: calc(var(--wire-y) - 33px);
+  background: var(--wire);
+}
+.play-listen-out > .play-listen-icon {
+  position: absolute;
+  top: 0;
+  left: calc(50% - 12px);
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.play-listen-arrow {
+  position: absolute;
+  top: 26px;
+  left: calc(50% - 5px);
+  border-bottom: 8px solid var(--wire);
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+}
 /* PiPedal's input and output meters at the ends of the chain, centred on the wire. */
 .play-meter {
   flex: 0 0 auto;
