@@ -2638,10 +2638,10 @@ code.block {
 .play-wire.through::after {
   content: none;
 }
-/* Listen here: after the last block the wire turns up, its arrow pointing at the headphones. */
+/* Listen here: after the last block the wire turns up, its arrow pointing at headphones / speaker. */
 .play-listen-out {
   position: relative;
-  flex: 0 0 40px;
+  flex: 0 0 68px;
 }
 .play-listen-out::before {
   content: '';
@@ -2661,12 +2661,21 @@ code.block {
   height: calc(var(--wire-y) - 33px);
   background: var(--wire);
 }
-.play-listen-out > .play-listen-icon {
+.play-listen-icons {
   position: absolute;
   top: 0;
-  left: calc(50% - 12px);
-  width: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 3px;
   height: 24px;
+  color: var(--muted);
+  font-size: 16px;
+}
+.play-listen-icons svg {
+  width: 22px;
+  height: 22px;
   fill: none;
   stroke: var(--text);
   stroke-width: 2;

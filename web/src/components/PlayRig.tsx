@@ -366,10 +366,17 @@ export function PlayRig({ visible, onChangeAmp, onChangeCabinet, onOpenLibrary }
               ...(listen.state
                 ? [
                     <div key="listen-out" className="play-listen-out" role="img" aria-label="Playing in this browser" title="Listening here: the rig plays in this browser">
-                      <svg className="play-listen-icon" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
-                        <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" />
-                      </svg>
+                      <span className="play-listen-icons" aria-hidden="true">
+                        <svg viewBox="0 0 24 24">
+                          <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
+                          <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" />
+                        </svg>
+                        /
+                        <svg viewBox="0 0 24 24">
+                          <path d="M11 5 6 9H2v6h4l5 4V5z" />
+                          <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07" />
+                        </svg>
+                      </span>
                       <span className="play-listen-arrow" aria-hidden="true" />
                     </div>,
                   ]
