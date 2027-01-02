@@ -3178,6 +3178,9 @@ code.block {
   color: var(--muted);
   cursor: pointer;
 }
+.play-guitar-pick:has(img) {
+  height: 300px;
+}
 .play-guitar-pick:hover,
 .play-guitar-pick.selected {
   border-color: var(--accent);
