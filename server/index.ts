@@ -2,9 +2,11 @@ import dns from 'node:dns';
 import fs from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
+import type net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express, { type NextFunction, type Request, type Response } from 'express';
+import { WebSocket, WebSocketServer } from 'ws';
 import { PreviewCache, listInstalledIrs } from './audition.js';
 import { AudioSearch } from './audioSearch.js';
 import { AuthManager } from './auth.js';
@@ -22,6 +24,7 @@ import {
   PiPedalPreview,
   type BackingTransport,
 } from './pipedal.js';
+import { PlayListener } from './listen.js';
 import { MAX_GUITAR_IMAGE_BYTES, PlayRig } from './play.js';
 import { ToneGridGear } from './tonegridGear.js';
 import { ToneImages } from './toneImages.js';
@@ -49,6 +52,7 @@ const gear = new ToneGridGear(config);
 const toneImages = new ToneImages(config, client);
 const pluginImages = new PluginImages(config);
 const play = new PlayRig(config, pipedal, gear, curated, tonebank, previewCache, toneImages, pluginImages);
+const listener = new PlayListener(config, pipedal);
 const recorder = new Recorder(config, backing, play);
 recorder.startMidi();
 
@@ -557,40 +561,8 @@ const stageId = (req: Request) => {
 type Body = Record<string, unknown>;
 const body = (req: Request) => (req.body ?? {}) as Body;
 
-app.get('/api/play', route(() => play.status()));
-// The rig's input (the output of block `input`, else PiPedal's input) and PiPedal's output as Server-Sent Events.
-app.get('/api/play/meters', (req, res) => {
-  const requested = Number(req.query.input);
-  const input = Number.isInteger(requested) && requested !== PIPEDAL_OUTPUT_METER ? requested : PIPEDAL_INPUT_METER;
-  res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
-  res.flushHeaders();
-  let stop: (() => void) | null = null;
-  let ended = false;
-  const end = (error?: Error) => {
-    if (ended) return;
-    ended = true;
-    stop?.();
-    if (error) res.write(`event: error\ndata: ${JSON.stringify(error.message)}\n\n`);
-    res.end();
-  };
-  const level = (v: number) => Math.round(v * 1e5) / 1e5;
-  req.on('close', () => end());
-  pipedal
-    .openMeters(
-      input,
-      (u) => {
-        if (ended) return;
-        const meter =
-          u.instanceId === PIPEDAL_INPUT_METER
-            ? { id: 'in', stereo: u.isStereoInput, l: level(u.inputMaxValueL), r: level(u.inputMaxValueR) }
-            : { id: u.instanceId === input ? 'in' : 'out', stereo: u.isStereoOutput, l: level(u.outputMaxValueL), r: level(u.outputMaxValueR) };
-        res.write(`data: ${JSON.stringify(meter)}\n\n`);
-      },
-      (e) => end(e),
-    )
-    .then((close) => (ended ? close() : (stop = close)))
-    .catch((e: Error) => end(e));
-});
+app.get('/api/play', route(async () => ({ ...(await play.status()), listen: listener.status() })));
+app.post('/api/play/listen/stop', route(async () => (await listener.stop(), listener.status())));
 app.get('/api/play/gear', route(() => gear.info()));
 app.post('/api/play/open', route(async () => (await play.open(), play.status())));
 app.post(
@@ -809,6 +781,56 @@ if (tlsConfigured && !useTls) {
 const server = useTls
   ? https.createServer({ cert: fs.readFileSync(config.tlsCert), key: fs.readFileSync(config.tlsKey) }, app)
   : http.createServer(app);
+
+/**
+ * The rig's input (the output of block `input`, else PiPedal's input) and PiPedal's output, about 29 updates a second
+ * each. A WebSocket rather than an HTTP stream: browsers allow only six HTTP/1.1 connections per site, and a stream
+ * held open by each Play tab starves the app's other requests.
+ */
+function streamMeters(ws: WebSocket, requested: number): void {
+  const input = Number.isInteger(requested) && requested !== PIPEDAL_OUTPUT_METER ? requested : PIPEDAL_INPUT_METER;
+  let stop: (() => void) | null = null;
+  let ended = false;
+  const end = (error?: Error) => {
+    if (ended) return;
+    ended = true;
+    stop?.();
+    if (ws.readyState === WebSocket.OPEN) ws.close(error ? 1011 : 1000, error?.message.slice(0, 120));
+  };
+  const level = (v: number) => Math.round(v * 1e5) / 1e5;
+  ws.on('close', () => end());
+  ws.on('error', () => end());
+  pipedal
+    .openMeters(
+      input,
+      (u) => {
+        // A client that can't keep up misses updates instead of queueing them.
+        if (ended || ws.bufferedAmount > 16_384) return;
+        const meter =
+          u.instanceId === PIPEDAL_INPUT_METER
+            ? { id: 'in', stereo: u.isStereoInput, l: level(u.inputMaxValueL), r: level(u.inputMaxValueR) }
+            : { id: u.instanceId === input ? 'in' : 'out', stereo: u.isStereoOutput, l: level(u.outputMaxValueL), r: level(u.outputMaxValueR) };
+        ws.send(JSON.stringify(meter));
+      },
+      (e) => end(e),
+    )
+    .then((close) => (ended ? close() : (stop = close)))
+    .catch((e: Error) => end(e));
+}
+
+// /api/play/meters: the meters above. /api/play/listen: Listen here's audio, binary Stream tap packets with JSON status.
+const sockets = new WebSocketServer({ noServer: true });
+server.on('upgrade', (req: http.IncomingMessage, socket: net.Socket, head: Buffer) => {
+  const url = new URL(req.url ?? '/', 'http://localhost');
+  if (url.pathname === '/api/play/meters') {
+    sockets.handleUpgrade(req, socket, head, (ws) => streamMeters(ws, Number(url.searchParams.get('input'))));
+  } else if (url.pathname === '/api/play/listen') {
+    sockets.handleUpgrade(req, socket, head, (ws) => listener.add(ws));
+  } else {
+    socket.destroy();
+  }
+});
+listener.start();
 
 server.listen(config.port, config.host, () => {
   console.log(`TONE3000 downloader listening on ${useTls ? 'https' : 'http'}://${config.host}:${config.port}`);

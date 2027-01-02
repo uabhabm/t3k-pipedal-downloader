@@ -17,6 +17,9 @@ const MIDI_LEARN_MS = 15_000;
 export const CAB_IR_URI = 'http://two-play.com/plugins/toob-cab-ir';
 export const CAB_IR_FILE_URI = 'http://two-play.com/plugins/toob-cab-ir#impulseFile';
 const CAB_PLUGIN_URIS = [CAB_IR_URI, 'http://two-play.com/plugins/toob-cab-sim'];
+/** This app's LV2 plugin (lv2/t3k-stream-tap): passes audio through and, while active, sends it to Listen here over UDP. */
+export const STREAM_TAP_URI = 'urn:t3k-pipedal:stream-tap';
+export const STREAM_TAP_TITLE = 'Listen here';
 /** TooB Record Input (mono): passes the input through and records it, here the dry guitar. */
 export const RECORD_INPUT_URI = 'http://two-play.com/plugins/toob-record-mono';
 export const RECORD_INPUT_FILE_URI = 'http://two-play.com/plugins/toob-record#audioFile';
@@ -384,8 +387,8 @@ function findNamPlugin(board: Pedalboard): PedalboardItem | undefined {
 }
 
 /**
- * The Play preset's blocks: sample File Player → pedals → amp → effects → Cab IR → backing-track File Player, with a
- * dry recorder in front while a guitar is recorded.
+ * The Play preset's blocks: sample File Player → pedals → amp → effects → Cab IR → backing-track File Player → stream
+ * tap, with a dry recorder in front while a guitar is recorded.
  */
 export interface PlayLayout {
   recorder?: PedalboardItem;
@@ -395,6 +398,8 @@ export interface PlayLayout {
   post: PedalboardItem[];
   cab?: PedalboardItem;
   backing?: PedalboardItem;
+  /** T3K Stream tap, last, which copies the rig's output to Listen here. */
+  tap?: PedalboardItem;
 }
 
 export function playLayout(board: Pedalboard): PlayLayout {
@@ -406,7 +411,8 @@ export function playLayout(board: Pedalboard): PlayLayout {
   const backing = items.find((item, i) => isPlayer(item) && item !== sample && (i > at || item.title === BACKING_PLAYER_TITLE));
   const cab = items.find((item, i) => item.uri === CAB_IR_URI && i > at);
   const recorder = items.find((item) => item.uri === RECORD_INPUT_URI);
-  const stage = (item: PedalboardItem) => !isPlayer(item) && item !== cab && item !== recorder;
+  const tap = items.find((item) => item.uri === STREAM_TAP_URI);
+  const stage = (item: PedalboardItem) => !isPlayer(item) && item !== cab && item !== recorder && item.uri !== STREAM_TAP_URI;
   return {
     recorder,
     sample,
@@ -415,6 +421,7 @@ export function playLayout(board: Pedalboard): PlayLayout {
     post: items.filter((item, i) => i > at && stage(item)),
     cab,
     backing,
+    tap,
   };
 }
 
@@ -444,7 +451,7 @@ export async function updatePlayBoard(socket: PiPedalSocket, board: Pedalboard, 
 /** Pedalboard items in Play order, without splits. */
 export function playItems(layout: PlayLayout): PedalboardItem[] {
   const unsplit = ({ topChain: _top, bottomChain: _bottom, ...item }: PedalboardItem) => item;
-  return [layout.recorder, layout.sample, ...layout.pre, layout.amp, ...layout.post, layout.cab, layout.backing]
+  return [layout.recorder, layout.sample, ...layout.pre, layout.amp, ...layout.post, layout.cab, layout.backing, layout.tap]
     .filter((item): item is PedalboardItem => Boolean(item))
     .map(unsplit);
 }
@@ -824,6 +831,36 @@ export class PiPedalPreview {
     });
   }
 
+  /**
+   * Turns the Play preset's stream tap on, sending the rig's output to UDP `port` and muting PiPedal's output, or off.
+   * These are previewControl changes, so a saved preset always has the tap off; a pedalboard reload turns it off too.
+   * Adds the tap to a Play preset that lacks one.
+   */
+  setStreamTap(on: boolean, port: number): Promise<'on' | 'off' | 'no-play' | 'no-plugin'> {
+    return this.serialize(() =>
+      this.withSocket(async (socket) => {
+        if (!(await this.inPreview(socket))) return 'no-play';
+        let board = await socket.request<Pedalboard>('currentPedalboard');
+        let tap = playLayout(board).tap;
+        if (!tap) {
+          if (!on) return 'off';
+          const plugins = await socket.request<PluginInfo[]>('plugins');
+          if (!plugins.some((p) => p.uri === STREAM_TAP_URI)) return 'no-plugin';
+          const id = Math.max(board.nextInstanceId ?? 1, ...[...walk(board.items ?? [])].map((i) => i.instanceId + 1));
+          const layout = { ...playLayout(board), tap: newPluginItem(plugins, STREAM_TAP_URI, STREAM_TAP_TITLE, id) };
+          board = await updatePlayBoard(socket, { ...board, nextInstanceId: id + 1 }, layout);
+          socket.send('saveCurrentPreset', null);
+          tap = playLayout(board).tap!;
+        }
+        for (const [symbol, value] of [['udp_port', port], ['active', on ? 1 : 0], ['mute', on ? 1 : 0]] as const) {
+          socket.send('previewControl', { clientId: -1, instanceId: tap.instanceId, symbol, value });
+        }
+        await socket.request('getPresets');
+        return on ? 'on' : 'off';
+      }),
+    );
+  }
+
   private async inPreview(socket: PiPedalSocket): Promise<boolean> {
     const index = await socket.request<PresetIndex>('getPresets');
     await this.adoptPlayPreset(socket, index);
@@ -929,10 +966,11 @@ export class PiPedalPreview {
     const backing = layout.backing ?? players.find((i) => i !== sample) ?? fresh(PLAYER_PLUGIN_URI, BACKING_PLAYER_TITLE);
     const amp = layout.amp ?? fresh(NAM_PLUGIN_URI, '');
     const cab = layout.cab ?? { ...fresh(CAB_IR_URI, ''), isEnabled: false };
+    const tap = layout.tap ?? (plugins.some((p) => p.uri === STREAM_TAP_URI) ? fresh(STREAM_TAP_URI, STREAM_TAP_TITLE) : undefined);
     return {
       ...(existing ?? { input_volume_db: 0, output_volume_db: 0, snapshots: [], selectedSnapshot: -1 }),
       name: PREVIEW_PRESET_NAME,
-      items: playItems({ ...layout, sample, amp, cab, backing: { ...backing, title: BACKING_PLAYER_TITLE } }),
+      items: playItems({ ...layout, sample, amp, cab, backing: { ...backing, title: BACKING_PLAYER_TITLE }, tap }),
       nextInstanceId: nextId,
       selectedPlugin: amp.instanceId,
     };

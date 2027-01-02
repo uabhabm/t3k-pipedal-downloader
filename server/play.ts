@@ -19,6 +19,7 @@ import {
   RECORD_INPUT_FILE_URI,
   RECORD_INPUT_URI,
   RECORD_PRESET_NAME,
+  STREAM_TAP_URI,
   captureName,
   newPluginItem,
   playLayout,
@@ -233,6 +234,8 @@ export interface PlayStatus {
   guitarRecording: { guitarId: string; pickup: PickupKey; seconds: number; maxSeconds: number } | null;
   /** The player's own speaker cabinet, the cabinet's first choice: the Cab IR is off while it plays. */
   cabinet: OwnCabinet | null;
+  /** PiPedal has the T3K Stream tap plugin, which Listen here needs. */
+  streamTap: boolean;
 }
 
 /** A guitar's picture, with what the player wrote about it and dry recordings of its pickup switch's positions. */
@@ -558,6 +561,7 @@ export class PlayRig {
           guitars: this.guitars(),
           guitarRecording: this.guitarRecordingStatus(),
           cabinet: this.ownCabinet(),
+          streamTap: plugins.some((p) => p.uri === STREAM_TAP_URI),
         };
       })
       .catch((e: Error) => ({
@@ -575,6 +579,7 @@ export class PlayRig {
         guitars: this.guitars(),
         guitarRecording: this.guitarRecordingStatus(),
         cabinet: this.ownCabinet(),
+        streamTap: false,
       }));
   }
 
@@ -965,7 +970,7 @@ export class PlayRig {
 
   private effects(plugins: UiPlugin[]): PlayEffect[] {
     return plugins
-      .filter((p) => p.uri !== PLAYER_PLUGIN_URI)
+      .filter((p) => p.uri !== PLAYER_PLUGIN_URI && p.uri !== STREAM_TAP_URI)
       .map((p) => {
         const type = p.plugin_display_type || (p.plugin_type ?? 'Plugin').replace(/Plugin$/, '') || 'Plugin';
         return {
@@ -1442,7 +1447,7 @@ export class PlayRig {
 
   /** A preset's blocks in signal order: the last Neural Amp Modeler is the amp, Cab IRs are cabinets. */
   private presetBlocks(board: Pedalboard, plugins: UiPlugin[]): ToneBlock[] {
-    const items = [...walk(board.items ?? [])].filter((item) => !item.uri.startsWith(PEDALBOARD_SLOT_URI));
+    const items = [...walk(board.items ?? [])].filter((item) => !item.uri.startsWith(PEDALBOARD_SLOT_URI) && item.uri !== STREAM_TAP_URI);
     const amp = items.filter((item) => item.uri === NAM_PLUGIN_URI).at(-1);
     const at = amp ? items.indexOf(amp) : items.length;
     return items.map((item, i) => {

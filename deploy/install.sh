@@ -76,6 +76,33 @@ systemctl daemon-reload
 systemctl enable --now $SERVICE
 systemctl restart $SERVICE
 
+# Play's Listen here: the T3K Stream tap LV2 plugin, built on this machine (a Pi or a PC) into a temporary folder and
+# installed where PiPedal looks for plugins. PiPedal only finds new plugins when it starts, so it restarts when the
+# plugin changed.
+TAP_SRC="$INSTALL_ROOT/lv2/t3k-stream-tap"
+TAP_DIR=/usr/local/lib/lv2/t3k-stream-tap.lv2
+if [[ -d "$TAP_SRC" ]]; then
+  if command -v make >/dev/null && command -v cc >/dev/null && [[ -f /usr/include/lv2/core/lv2.h ]]; then
+    TAP_BUILD=$(mktemp -d)
+    if make -s -C "$TAP_SRC" BUNDLE="$TAP_BUILD/t3k-stream-tap.lv2" >/dev/null; then
+      if ! diff -rq "$TAP_BUILD/t3k-stream-tap.lv2" "$TAP_DIR" >/dev/null 2>&1; then
+        mkdir -p "$TAP_DIR"
+        cp "$TAP_BUILD/t3k-stream-tap.lv2/"* "$TAP_DIR/"
+        chmod -R a+rX "$TAP_DIR"
+        systemctl restart pipedald || true
+        echo "Installed the T3K Stream tap plugin for Play's Listen here in $TAP_DIR, and restarted PiPedal to load it."
+      fi
+    else
+      echo "Note: building the T3K Stream tap plugin failed, so Play's Listen here is unavailable."
+    fi
+    rm -rf "$TAP_BUILD"
+  else
+    echo
+    echo "Note: Play's Listen here needs the T3K Stream tap plugin, built here. Install the tools, then run this again:"
+    echo "  sudo apt install build-essential lv2-dev"
+  fi
+fi
+
 PORT=$(node -e "try{console.log(require('$CONFIG_DIR/config.json').port||8095)}catch{console.log(8095)}")
 SCHEME=$(node -e "try{const c=require('$CONFIG_DIR/config.json');console.log(c.tlsCert&&c.tlsKey?'https':'http')}catch{console.log('http')}")
 echo

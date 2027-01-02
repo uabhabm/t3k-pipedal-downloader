@@ -21,10 +21,10 @@ Your TONE3000 sign-in stays on the PiPedal machine; the browser only talks to th
 
 On the PiPedal machine, with PiPedal 2.x installed:
 
-1. Install Node.js (18.17 or newer) and ffmpeg. TooB File Player needs ffmpeg to play ▶ Rig's sample tracks:
+1. Install Node.js (18.17 or newer), ffmpeg, and a C compiler with the LV2 headers. TooB File Player needs ffmpeg to play ▶ Rig's sample tracks, and the install builds the small T3K Stream tap plugin for Play's **Listen here**:
 
    ```bash
-   sudo apt install nodejs npm ffmpeg
+   sudo apt install nodejs npm ffmpeg build-essential lv2-dev
    ```
 
 2. Allow PiPedal's TooB File Player to raise its thread priority. Without this, sample tracks never finish loading:
@@ -46,7 +46,7 @@ On the PiPedal machine, with PiPedal 2.x installed:
 5. Add your TONE3000 publishable key (`t3k_pub_…`, from [TONE3000 settings](https://www.tone3000.com/settings)) to `/etc/t3k-downloader/config.json`, then run `sudo systemctl restart t3k-downloader`.
 6. Open `https://<pipedal-host>.local:8095/`, accept the self-signed certificate and sign in with a TONE3000 sign-in code.
 
-ffmpeg and step 2 are only needed for ▶ Rig's sample tracks (**Rig input: Sample**); playing your guitar through a capture works without them. The [install guide](docs/install-on-pipedal.md) covers each step and building from source.
+ffmpeg and step 2 are only needed for ▶ Rig's sample tracks (**Rig input: Sample**); playing your guitar through a capture works without them. The first install, and any install that changes the Stream tap plugin, restarts PiPedal so it finds the plugin, which interrupts the sound for a few seconds. The [install guide](docs/install-on-pipedal.md) covers each step and building from source.
 
 ## Development
 
@@ -77,6 +77,7 @@ Settings come from environment variables or a JSON file (`config.json` in the wo
 | `tlsCert` / `tlsKey` | `T3K_TLS_CERT` / `T3K_TLS_KEY` | (HTTP when unset) |
 | `pipedalUrl` | `PIPEDAL_WS_URL` | `ws://127.0.0.1:<port>/pipedal`, with PiPedal's port from `/var/pipedal/config/service.conf` (80 or 81) |
 | `pipedalProxyPort` / `pipedalProxyHost` | `PIPEDAL_PROXY_PORT` / `PIPEDAL_PROXY_HOST` | `8096` / `127.0.0.1` (port `0` disables the PiPedal UI proxy) |
+| `listenPort` | `T3K_LISTEN_PORT` | `47800`: the UDP port on 127.0.0.1 where PiPedal's T3K Stream tap sends Play's audio for **Listen here** |
 | `toneGridDir` | `T3K_TONEGRID_DIR` | Empty: ToneGrid is looked for in `/usr/local/lib/vst3`, `/usr/lib/vst3`, `/usr/lib/tonegrid`, `/opt/tonegrid` and `~/.vst3` (its amps fill the Curated amps tab; see [Install on PiPedal](docs/install-on-pipedal.md#curated-amp-library)) |
 | `curatedDir` | `T3K_CURATED_DIR` | Empty: use ToneGrid's amps (or `./jam/PLAY/Amps` in development). Set it to use your own amp library folder instead |
 | `pluginImagesDir` | `T3K_PLUGIN_IMAGES_DIR` | `<dataDir>/plugin-images`: pictures of PiPedal plugins for the Play tab (see [How it works](docs/how-it-works.md#plugin-pictures)) |

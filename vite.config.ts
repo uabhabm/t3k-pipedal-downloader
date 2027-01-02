@@ -37,6 +37,7 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api/play/meters': { target: `ws://localhost:${serverPort}`, ws: true },
+      '/api/play/listen': { target: `ws://localhost:${serverPort}`, ws: true },
       '/api': `http://localhost:${serverPort}`,
       '/callback': `http://localhost:${serverPort}`,
     },

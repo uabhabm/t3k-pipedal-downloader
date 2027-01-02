@@ -18,6 +18,7 @@ import type {
   Paginated,
   PiPedalStatus,
   PipedalPreset,
+  PlayListenStatus,
   PlayStatus,
   PublicUser,
   RecordMidiAction,
@@ -189,6 +190,8 @@ export const api = {
   play: () => call<PlayStatus>('/api/play'),
   playGear: () => call<ToneGridGearInfo>('/api/play/gear'),
   openPlay: () => post<PlayStatus>('/api/play/open'),
+  /** Stops every browser's Listen here and unmutes the rig's speaker. */
+  stopListening: () => post<PlayListenStatus>('/api/play/listen/stop'),
   addPlayStage: (role: 'pre' | 'post', spec: { capture: string } | { uri: string }) => post<PlayStatus>('/api/play/stages', { role, ...spec }),
   removePlayStage: (id: number) => call<PlayStatus>(`/api/play/stages/${id}`, { method: 'DELETE' }),
   movePlayStage: (id: number, by: -1 | 1) => post<PlayStatus>(`/api/play/stages/${id}/move`, { by }),

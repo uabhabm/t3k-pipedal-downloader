@@ -27,6 +27,8 @@ export interface AppConfig {
   /** Port of the proxy that serves PiPedal's web UI through an HTTPS tunnel; 0 disables it. */
   pipedalProxyPort: number;
   pipedalProxyHost: string;
+  /** UDP port on 127.0.0.1 where the T3K Stream tap plugin sends the Play rig's audio for Listen here. */
+  listenPort: number;
   /**
    * Curated amp library: category folders ("01 - Clean", ...) of amp folders with NAM captures and a thumbnail.
    * Empty to use the library of an installed ToneGrid.
@@ -103,6 +105,7 @@ export function loadConfig(): AppConfig {
     pipedalUrl: env('PIPEDAL_WS_URL') ?? file.pipedalUrl ?? defaultPipedalUrl(),
     pipedalProxyPort: Number(env('PIPEDAL_PROXY_PORT') ?? file.pipedalProxyPort ?? 8096),
     pipedalProxyHost: env('PIPEDAL_PROXY_HOST') ?? file.pipedalProxyHost ?? '127.0.0.1',
+    listenPort: Number(env('T3K_LISTEN_PORT') ?? file.listenPort ?? 47800),
     curatedDir: resolveOptional(env('T3K_CURATED_DIR') ?? file.curatedDir),
     toneGridDir: resolveOptional(env('T3K_TONEGRID_DIR') ?? file.toneGridDir),
     pluginImagesDir: path.resolve(env('T3K_PLUGIN_IMAGES_DIR') ?? file.pluginImagesDir ?? path.join(dataDir, 'plugin-images')),

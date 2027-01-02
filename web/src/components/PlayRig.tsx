@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api.ts';
 import { clearWhiteBackground } from '../clearBackground.ts';
+import { ListenSession, type ListenState } from '../listenWorklet.ts';
 import type { GuitarInfoChange, PlayControl, PlayEffect, PlayGuitar, PlayRole, PlayStage, PlayStatus, ToneGridGearInfo } from '../types.ts';
 import { Knob } from './Knob.tsx';
 import { GUITAR_TRACKS_EVENT, SourcePicker, usePiPedalPreview } from './PiPedalPreview.tsx';
@@ -68,6 +69,45 @@ function useMeters(input: number | null): MeterFeed | null {
   return feed;
 }
 
+const LISTEN_VOLUME_KEY = 't3k-listen-volume';
+
+/** Listen here in this browser: null while not listening. */
+function useListen() {
+  const [state, setState] = useState<ListenState | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [volume, setVolumeState] = useState(() => {
+    const saved = Number(localStorage.getItem(LISTEN_VOLUME_KEY));
+    return Number.isFinite(saved) && saved > 0 && saved <= 1 ? saved : 0.8;
+  });
+  const session = useRef<ListenSession | null>(null);
+  useEffect(() => () => session.current?.stop(), []);
+
+  // Called from a click: browsers only start audio after a gesture.
+  const start = () => {
+    setProblem(null);
+    setState({ playing: false, bufferedMs: 0, server: null, problem: null });
+    let failed = false;
+    const created = new ListenSession(volume, setState, (message) => {
+      failed = true;
+      session.current = null;
+      setState(null);
+      setProblem(message);
+    });
+    if (!failed) session.current = created;
+  };
+  const stop = () => {
+    session.current?.stop();
+    session.current = null;
+    setState(null);
+  };
+  const setVolume = (value: number) => {
+    setVolumeState(value);
+    localStorage.setItem(LISTEN_VOLUME_KEY, String(value));
+    session.current?.setVolume(value);
+  };
+  return { state, problem, volume, start, stop, setVolume };
+}
+
 interface Props {
   visible: boolean;
   /** Opens the Library's amps, whose Select replaces the Play preset's amp capture. */
@@ -99,6 +139,7 @@ export function PlayRig({ visible, onChangeAmp, onChangeCabinet, onOpenLibrary }
   const [error, setError] = useState<string | null>(null);
   const preview = usePiPedalPreview(null, visible);
   const meters = useMeters(visible && status?.active ? status.inputMeter : null);
+  const listen = useListen();
 
   const refresh = useCallback(async () => {
     try {
@@ -205,6 +246,20 @@ export function PlayRig({ visible, onChangeAmp, onChangeCabinet, onOpenLibrary }
         </span>
         <SaveAs busy={busy} suggestion={status.loaded?.name ?? ''} onSave={(name) => run('save', () => api.savePlayPreset(name))} />
         <button
+          className={`btn small ${listen.state ? 'listen-on' : ''}`}
+          disabled={!listen.state && !status.streamTap}
+          title={
+            listen.state
+              ? 'Stop listening here and unmute the rig’s speaker'
+              : status.streamTap
+                ? 'Hear the rig in this browser, a little delayed; the rig’s speaker (USB out) is muted meanwhile'
+                : 'Needs the T3K Stream tap plugin in PiPedal: run deploy/install.sh again'
+          }
+          onClick={() => (listen.state ? listen.stop() : listen.start())}
+        >
+          {listen.state ? 'Stop listening' : 'Listen here'}
+        </button>
+        <button
           className="btn small"
           disabled={preview.busy}
           onClick={() => {
@@ -259,6 +314,26 @@ export function PlayRig({ visible, onChangeAmp, onChangeCabinet, onOpenLibrary }
         {status?.reachable && <SourcePicker preview={preview} />}
       </div>
       {error && <div className="alert">{error}</div>}
+      {listen.problem && <div className="alert">{listen.problem}</div>}
+      {listen.state ? (
+        <ListenBar state={listen.state} volume={listen.volume} onVolume={listen.setVolume} onStop={listen.stop} />
+      ) : (
+        status?.listen?.muted && (
+          <div className="listen-bar">
+            <span>
+              USB out muted:{' '}
+              {status.listen.listeners === 0
+                ? 'a browser just stopped listening, so it unmutes in a few seconds.'
+                : status.listen.listeners === 1
+                  ? 'a browser is listening to the rig.'
+                  : `${status.listen.listeners} browsers are listening to the rig.`}
+            </span>
+            <button className="btn small" onClick={() => void api.stopListening().then(() => refresh(), (e: Error) => setError(e.message))}>
+              Unmute speaker
+            </button>
+          </div>
+        )
+      )}
       {status?.active && status.loaded && (
         <p className="muted small">
           Loaded from the Library: <strong>{status.loaded.name}</strong>.
@@ -800,6 +875,41 @@ function StageCard({
         title={stage.enabled ? 'On: click to bypass' : 'Bypassed: click to turn on'}
         aria-label={`${stage.title} ${stage.enabled ? 'on' : 'off'}`}
       />
+    </div>
+  );
+}
+
+/** This browser's Listen here: how far behind the rig it plays, its volume and Stop. */
+function ListenBar({
+  state,
+  volume,
+  onVolume,
+  onStop,
+}: {
+  state: ListenState;
+  volume: number;
+  onVolume: (volume: number) => void;
+  onStop: () => void;
+}) {
+  const problem = state.problem ?? state.server?.error ?? null;
+  let text;
+  if (problem) text = problem;
+  else if (!state.playing) text = 'Listening here: waiting for the rig’s audio…';
+  else text = `Listening here, about ${(state.bufferedMs / 1000).toFixed(1)} s behind the rig.`;
+  return (
+    <div className="listen-bar on">
+      <span className={`dot ${state.playing && !problem ? 'on' : ''}`} />
+      <span className="listen-text">
+        {text}
+        {state.server?.muted && <> USB out is muted.</>}
+      </span>
+      <label className="listen-volume">
+        Volume
+        <input type="range" min={0} max={1} step={0.01} value={volume} onChange={(e) => onVolume(Number(e.target.value))} />
+      </label>
+      <button className="btn small" onClick={onStop}>
+        Stop listening
+      </button>
     </div>
   );
 }

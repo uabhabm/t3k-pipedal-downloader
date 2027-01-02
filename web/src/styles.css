@@ -641,6 +641,39 @@ h4 {
   flex-basis: 100%;
   margin: 0;
 }
+.btn.listen-on {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+/* Play's Listen here: this browser plays the rig while its speaker is muted. */
+.listen-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  font-size: 0.88em;
+}
+.listen-bar.on {
+  border-style: solid;
+  border-color: var(--ok);
+}
+.listen-text {
+  flex: 1;
+  min-width: 12em;
+}
+.listen-volume {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+.listen-volume input {
+  width: 110px;
+}
 .pipedal-source {
   flex-basis: 100%;
   display: flex;

@@ -278,6 +278,16 @@ export interface PlayStatus {
   guitarRecording: { guitarId: string; pickup: string; seconds: number; maxSeconds: number } | null;
   /** The player's own speaker cabinet: the cabinet's first choice, which turns the Cab IR off. */
   cabinet: { title: string; subtitle: string; image: string | null } | null;
+  /** PiPedal has the T3K Stream tap plugin, which Listen here needs. */
+  streamTap: boolean;
+  listen?: PlayListenStatus;
+}
+
+/** Listen here on the server: browsers listening, and whether the rig's speaker (USB out) is muted for them. */
+export interface PlayListenStatus {
+  listeners: number;
+  muted: boolean;
+  error: string | null;
 }
 
 /** A guitar's picture, with what the player wrote about it and dry recordings of its pickups. */

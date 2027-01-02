@@ -7,3 +7,4 @@ config.json
 *.tmp.*
 .env
 jam/
+lv2/*/build/
